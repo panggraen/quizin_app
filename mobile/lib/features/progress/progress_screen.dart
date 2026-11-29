@@ -7,6 +7,10 @@ import 'package:quizin_app/providers/profile_provider.dart';
 import 'package:quizin_app/widgets/async_view.dart';
 import 'package:quizin_app/widgets/tab_page.dart';
 
+import 'package:quizin_app/features/materi/material_detail_screen.dart';
+import 'package:quizin_app/features/pembahasan/review_screen.dart';
+import 'package:quizin_app/providers/material_provider.dart';
+
 class ProgressScreen extends StatefulWidget {
   const ProgressScreen({super.key});
 
@@ -16,17 +20,41 @@ class ProgressScreen extends StatefulWidget {
 
 class _ProgressScreenState extends State<ProgressScreen> {
   late Future<ProgressModel> _future;
+  late ProfileProvider _profileProvider;
+  int _lastProgressVersion = 0;
 
   static const Color _line = Color(0xFFD6E2F7);
   static const List<String> _months = [
     'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
   ];
+  void _onProfileChanged() {
+  final version = _profileProvider.progressVersion;
+
+  if (version != _lastProgressVersion) {
+    _lastProgressVersion = version;
+
+    if (mounted) {
+      setState(_load);
+    }
+  }
+}
+  @override
+void dispose() {
+  _profileProvider.removeListener(_onProfileChanged);
+  super.dispose();
+}
 
   @override
   void initState() {
-    super.initState();
-    _load();
-  }
+  super.initState();
+
+  _profileProvider = context.read<ProfileProvider>();
+  _lastProgressVersion = _profileProvider.progressVersion;
+
+  _profileProvider.addListener(_onProfileChanged);
+
+  _load();
+}
 
   void _load() => _future = context.read<ProfileProvider>().progress();
 
@@ -126,68 +154,197 @@ class _ProgressScreenState extends State<ProgressScreen> {
     );
   }
 
-  Widget _historyTile(BuildContext context, ProgressItemModel it) {
-    final isQuiz = it.type == 'quiz';
-    final d = _display(it);
+  Future<void> _openActivity(ProgressItemModel it) async {
+  // Jika aktivitas berupa kuis, buka halaman pembahasan.
+  if (it.type == 'quiz') {
+    final attemptId = it.attemptId;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: AppColors.surface(context),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _line),
-        boxShadow: _shadow,
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: isQuiz ? const Color(0xFFEDE4FF) : const Color(0xFFE3EEFF),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(isQuiz ? Icons.sports_esports_rounded : Icons.menu_book_rounded,
-                size: 22, color: isQuiz ? const Color(0xFF7B4DE0) : AppColors.primary),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(d.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.text(context))),
-                Text(d.subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12, color: AppColors.muted)),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              d.score != null
-                  ? _pill(Icons.star_rounded, d.score!, const Color(0xFFFFF0C2), const Color(0xFFB07A00))
-                  : _pill(Icons.check_rounded, 'Selesai', const Color(0xFFDDF6E6), const Color(0xFF1E8E4E)),
-              if (it.createdAt != null) ...[
-                const SizedBox(height: 4),
-                Text(_date(it.createdAt!),
-                    style: const TextStyle(fontSize: 11, color: AppColors.muted)),
-              ],
-            ],
-          ),
-          const SizedBox(width: 4),
-          Icon(Icons.chevron_right_rounded, size: 22, color: AppColors.accent(context)),
-        ],
+    if (attemptId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Data pembahasan kuis tidak ditemukan.'),
+        ),
+      );
+      return;
+    }
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ReviewScreen(attemptId: attemptId),
       ),
     );
+    return;
   }
+
+  // Jika aktivitas berupa materi, buka materi yang sudah diselesaikan.
+  final materialId = it.materialId;
+  final subjectId = it.subjectId;
+  final categoryId = it.categoryId;
+
+  if (materialId == null || subjectId == null || categoryId == null) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Data materi tidak ditemukan.'),
+      ),
+    );
+    return;
+  }
+
+  try {
+    final subjects = await context
+        .read<MaterialProvider>()
+        .subjects(categoryId);
+
+    if (!mounted) return;
+
+    final matches = subjects.where((s) => s.id == subjectId);
+
+    if (matches.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Mata pelajaran tidak ditemukan.'),
+        ),
+      );
+      return;
+    }
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => MaterialDetailScreen(
+          materialId: materialId,
+          subject: matches.first,
+        ),
+      ),
+    );
+  } catch (e) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Gagal membuka aktivitas: $e')),
+    );
+  }
+}
+
+  Widget _historyTile(BuildContext context, ProgressItemModel it) {
+  final isQuiz = it.type == 'quiz';
+  final d = _display(it);
+
+  final iconColor = isQuiz
+      ? const Color(0xFF7B4DE0)
+      : AppColors.primary;
+
+  final iconBackground = isQuiz
+      ? const Color(0xFFEADFFF)
+      : const Color(0xFFDDF7EE);
+
+  final radius = BorderRadius.circular(16);
+
+  return Container(
+    margin: const EdgeInsets.only(bottom: 10),
+    child: Material(
+      color: AppColors.surface(context),
+      borderRadius: radius,
+      child: InkWell(
+        borderRadius: radius,
+        onTap: () => _openActivity(it),
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 10,
+          ),
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            border: Border.all(color: _line),
+            boxShadow: _shadow,
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: iconBackground,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  isQuiz
+                      ? Icons.sports_esports_rounded
+                      : Icons.menu_book_rounded,
+                  size: 22,
+                  color: iconColor,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      d.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.text(context),
+                      ),
+                    ),
+                    Text(
+                      d.subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  d.score != null
+                      ? _pill(
+                          Icons.star_rounded,
+                          d.score!,
+                          const Color(0xFFFFF0C2),
+                          const Color(0xFFB07A00),
+                        )
+                      : _pill(
+                          Icons.check_rounded,
+                          'Selesai',
+                          const Color(0xFFDDF6E6),
+                          const Color(0xFF1E8E4E),
+                        ),
+                  if (it.createdAt != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      _date(it.createdAt!),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppColors.muted,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(width: 4),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 22,
+                color: AppColors.accent(context),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
 
   Widget _pill(IconData icon, String text, Color bg, Color fg) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),

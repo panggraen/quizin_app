@@ -58,10 +58,13 @@ class _MaterialListScreenState extends State<MaterialListScreen> {
         ? MaterialDetailScreen(materialId: m.id, subject: widget.subject)
         : ModuleListScreen(subject: widget.subject);
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen)).then((_) {
-      if (mounted) setState(_load);
+      if (mounted) {
+        setState(() {
+          _load();
+        });
+      }
     });
   }
-
   @override
   Widget build(BuildContext context) {
     return ScreenScaffold(
@@ -84,7 +87,11 @@ class _MaterialListScreenState extends State<MaterialListScreen> {
             Expanded(
               child: AsyncView<List<MaterialModel>>(
                 future: _future,
-                onRetry: () => setState(_load),
+                onRetry: () {
+                  setState(() {
+                    _load();
+                  });
+                },
                 isEmpty: (d) => d.isEmpty,
                 emptyMessage: 'Belum ada materi yang dipublikasikan.',
                 builder: (context, items) {

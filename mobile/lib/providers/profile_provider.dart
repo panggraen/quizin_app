@@ -12,6 +12,14 @@ class ProfileProvider extends ChangeNotifier {
   UserModel? user;
   bool loading = false;
   String? error;
+  int progressVersion = 0;
+
+  Future<void> refreshAfterMaterial() async {
+  await load();
+
+  progressVersion++;
+  notifyListeners();
+}
 
   /// Ambil ulang XP, koin, level dari server (dipanggil setelah kuis, materi, beli).
   Future<void> load() async {

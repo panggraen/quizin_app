@@ -1,5 +1,4 @@
 <?php
-
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
@@ -18,6 +17,11 @@ class SubjectController extends Controller
         $subjects = Subject::query()
             ->where('category_id', $categoryData->id)
             ->where('is_active', true)
+            ->withCount([
+                'materials as materials_total' => function ($query) {
+                    $query->where('is_published', true);
+                },
+            ])
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get();

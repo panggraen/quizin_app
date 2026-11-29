@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:quizin_app/core/routes/app_routes.dart';
 import 'package:quizin_app/core/theme/app_colors.dart';
@@ -10,9 +11,11 @@ class MaterialDoneScreen extends StatelessWidget {
   const MaterialDoneScreen({
     super.key,
     required this.xpAwarded,
+    required this.coinsAwarded,
   });
 
   final int xpAwarded;
+  final int coinsAwarded;
 
   @override
   Widget build(BuildContext context) {
@@ -21,10 +24,8 @@ class MaterialDoneScreen extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
-          // Jarak gambar dari header
           const SizedBox(height: 60),
 
-          // Ilustrasi materi selesai
           Image.asset(
             'assets/book.png',
             height: 260,
@@ -33,24 +34,33 @@ class MaterialDoneScreen extends StatelessWidget {
 
           const SizedBox(height: 16),
 
-          // Card reward XP
-          Center(
-            child: SizedBox(
-              width: 220,
-              child: RewardTile(
-                icon: RewardTile.xpIcon,
-                tint: RewardTile.xpTint,
-                value: '+$xpAwarded',
-                label: 'Poin XP',
-              ),
-            ),
-          ),
+  Row(
+    children: [
+      Expanded(
+        child: RewardTile(
+          icon: RewardTile.xpIcon,
+          tint: RewardTile.xpTint,
+          value: '+$xpAwarded',
+          label: 'Poin XP',
+        ),
+      ),
+      const SizedBox(width: 12),
+      Expanded(
+        child: RewardTile(
+          icon: const Icon(Icons.monetization_on_rounded),
+          tint: Colors.amber,
+          value: '+$coinsAwarded',
+          label: 'Koin',
+        ),
+      ),
+    ],
+  ),
 
-          if (xpAwarded == 0)
+          if (xpAwarded == 0 && coinsAwarded == 0)
             const Padding(
               padding: EdgeInsets.only(top: 8),
               child: Text(
-                'XP materi hanya diberikan sekali.',
+                'Reward materi hanya diberikan sekali.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 12,
@@ -61,7 +71,6 @@ class MaterialDoneScreen extends StatelessWidget {
 
           const SizedBox(height: 24),
 
-          // Tombol lihat materi lain
           PrimaryButton(
             color: AppColors.primary,
             label: 'Lihat Materi Lain',
@@ -70,7 +79,6 @@ class MaterialDoneScreen extends StatelessWidget {
 
           const SizedBox(height: 10),
 
-          // Tombol kembali ke beranda
           SecondaryButton(
             label: 'Kembali ke Beranda',
             onPressed: () => Navigator.of(context)

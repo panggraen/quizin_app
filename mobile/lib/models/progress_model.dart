@@ -1,29 +1,57 @@
+
 import 'package:quizin_app/models/json_utils.dart';
 
 class ProgressItemModel {
   final String title;
   final String subtitle;
+  final int? categoryId;
 
   /// 'material' | 'quiz'
   final String type;
 
-  /// Waktu aktivitas (dipakai Daily Streak dan Aktivitas Terakhir di Home).
-  /// Opsional: backend lama yang belum mengirim `created_at` tetap jalan.
+  /// ID untuk navigasi ke halaman materi.
+  final int? materialId;
+  final int? subjectId;
+
+  /// ID untuk navigasi ke halaman pembahasan kuis.
+  final int? attemptId;
+
+  /// Waktu aktivitas.
   final DateTime? createdAt;
 
   const ProgressItemModel({
     required this.title,
     required this.subtitle,
     required this.type,
+    this.materialId,
+    this.subjectId,
+    this.attemptId,
     this.createdAt,
+    this.categoryId,
   });
 
-  factory ProgressItemModel.fromJson(Map<String, dynamic> j) => ProgressItemModel(
-        title: j['title'] as String? ?? '',
-        subtitle: j['subtitle'] as String? ?? '',
-        type: j['type'] as String? ?? 'material',
-        createdAt: DateTime.tryParse(j['created_at'] as String? ?? '')?.toLocal(),
+  factory ProgressItemModel.fromJson(Map<String, dynamic> j) {
+    return ProgressItemModel(
+      title: j['title'] as String? ?? '',
+      subtitle: j['subtitle'] as String? ?? '',
+      type: j['type'] as String? ?? 'material',
+      materialId: j['material_id'] == null
+          ? null
+          : toInt(j['material_id']),
+      subjectId: j['subject_id'] == null
+          ? null
+          : toInt(j['subject_id']),
+      attemptId: j['attempt_id'] == null
+          ? null
+          : toInt(j['attempt_id']),
+      createdAt: DateTime.tryParse(
+        j['created_at'] as String? ?? '',
+      )?.toLocal(),
+      categoryId: j['category_id'] == null
+      ? null
+      : toInt(j['category_id']),
       );
+  }
 }
 
 class BadgeModel {
@@ -67,10 +95,12 @@ class ProgressModel {
         totalXp: toInt(j['total_xp']),
         totalCoins: toInt(j['total_coins']),
         items: (j['items'] as List<dynamic>? ?? [])
-            .map((e) => ProgressItemModel.fromJson(e as Map<String, dynamic>))
+            .map((e) => ProgressItemModel.fromJson(
+                e as Map<String, dynamic>))
             .toList(),
         badges: (j['badges'] as List<dynamic>? ?? [])
-            .map((e) => BadgeModel.fromJson(e as Map<String, dynamic>))
+            .map((e) => BadgeModel.fromJson(
+                e as Map<String, dynamic>))
             .toList(),
       );
 }

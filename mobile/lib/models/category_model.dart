@@ -1,29 +1,42 @@
+
 import 'package:quizin_app/models/json_utils.dart';
 
 class CategoryModel {
   final int id;
   final String name;
+  final String slug;
+  final String description;
+  final bool isActive;
+  final int sortOrder;
   final int materialsDone;
   final int materialsTotal;
-
-  /// Jumlah subjek (subkategori) di kategori ini. Opsional: kalau backend
-  /// belum mengirim `subjects_total`, nilainya null.
   final int? subjectsTotal;
 
   const CategoryModel({
     required this.id,
     required this.name,
-    required this.materialsDone,
-    required this.materialsTotal,
+    this.slug = '',
+    this.description = '',
+    this.isActive = true,
+    this.sortOrder = 0,
+    this.materialsDone = 0,
+    this.materialsTotal = 0,
     this.subjectsTotal,
   });
 
-  factory CategoryModel.fromJson(Map<String, dynamic> j) => CategoryModel(
-        id: toInt(j['id']),
-        name: j['name'] as String? ?? '',
-        materialsDone: toInt(j['materials_done']),
-        materialsTotal: toInt(j['materials_total']),
-        subjectsTotal:
-            j['subjects_total'] == null ? null : toInt(j['subjects_total']),
-      );
+  factory CategoryModel.fromJson(Map<String, dynamic> j) {
+    return CategoryModel(
+      id: toInt(j['id']),
+      name: j['name'] as String? ?? '',
+      slug: j['slug'] as String? ?? '',
+      description: j['description'] as String? ?? '',
+      isActive: toBool(j['is_active']),
+      sortOrder: toInt(j['sort_order']),
+      materialsDone: toInt(j['materials_done']),
+      materialsTotal: toInt(j['materials_total']),
+      subjectsTotal: j['subjects_total'] == null
+          ? null
+          : toInt(j['subjects_total']),
+    );
+  }
 }

@@ -1,9 +1,9 @@
 <?php
-
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Material;
+use App\Models\UserStat;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -42,22 +42,69 @@ class MaterialProgressController extends Controller
     public function complete(Request $request, int $material): JsonResponse
     {
         $materialData = $this->findPublishedMaterial($material);
-
         $userId = $request->user()->id;
         $now = now();
 
-        DB::table('user_material_progress')->upsert(
-            [[
-                'user_id' => $userId,
-                'material_id' => $materialData->id,
-                'is_completed' => true,
-                'completed_at' => $now,
-                'created_at' => $now,
-                'updated_at' => $now,
-            ]],
-            ['user_id', 'material_id'],
-            ['is_completed', 'updated_at']
-        );
+        $result = DB::transaction(function () use ($userId, $materialData, $now) {
+            UserStat::firstOrCreate(
+                ['user_id' => $userId],
+                [
+                    'total_xp' => 0,
+                    'level' => 1,
+                    'coin_balance' => 0,
+                ]
+            );
+
+            $stat = UserStat::where('user_id', $userId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $progress = DB::table('user_material_progress')
+                ->where('user_id', $userId)
+                ->where('material_id', $materialData->id)
+                ->lockForUpdate()
+                ->first();
+
+            if ($progress && $progress->is_completed) {
+                return [
+                    'already_completed' => true,
+                    'xp_awarded' => 0,
+                    'coins_awarded' => 0,
+                ];
+            }
+
+            if ($progress) {
+                DB::table('user_material_progress')
+                    ->where('user_id', $userId)
+                    ->where('material_id', $materialData->id)
+                    ->update([
+                        'is_completed' => true,
+                        'completed_at' => $now,
+                        'updated_at' => $now,
+                    ]);
+            } else {
+                DB::table('user_material_progress')->insert([
+                    'user_id' => $userId,
+                    'material_id' => $materialData->id,
+                    'is_completed' => true,
+                    'completed_at' => $now,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+            }
+
+            $stat->total_xp += 10;
+            $stat->coin_balance += 5;
+            $stat->save();
+
+            return [
+                'already_completed' => false,
+                'xp_awarded' => 10,
+                'coins_awarded' => 5,
+            ];
+        });
+
+        $stat = UserStat::where('user_id', $userId)->firstOrFail();
 
         $progress = DB::table('user_material_progress')
             ->where('user_id', $userId)
@@ -65,11 +112,19 @@ class MaterialProgressController extends Controller
             ->first();
 
         return response()->json([
-            'message' => 'Materi berhasil ditandai selesai',
+            'message' => $result['already_completed']
+                ? 'Materi sudah pernah diselesaikan'
+                : 'Materi berhasil diselesaikan',
             'data' => [
                 'material_id' => $materialData->id,
                 'is_completed' => (bool) $progress->is_completed,
                 'completed_at' => $progress->completed_at,
+                'already_completed' => $result['already_completed'],
+                'xp_awarded' => $result['xp_awarded'],
+                'coins_awarded' => $result['coins_awarded'],
+                'total_xp' => $stat->total_xp,
+                'coin_balance' => $stat->coin_balance,
+                'level' => $stat->level,
             ],
         ]);
     }

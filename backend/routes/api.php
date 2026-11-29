@@ -7,6 +7,8 @@ use App\Http\Controllers\Api\SubjectController;
 use App\Http\Controllers\Api\MaterialController;
 use App\Http\Controllers\Api\MaterialProgressController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\ProfileController;
+use App\Http\Controllers\Api\QuizController;
 
 // Autentikasi pengguna
 Route::middleware('throttle:5,1')->group(function () {
@@ -18,6 +20,8 @@ Route::middleware('throttle:5,1')->group(function () {
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
+    Route::get('/profile', [ProfileController::class, 'profile']);
+    Route::get('/progress', [ProfileController::class, 'progress']);
 
     // Progres membaca materi
     Route::get(
@@ -29,8 +33,33 @@ Route::middleware('auth:sanctum')->group(function () {
         '/materials/{material}/complete',
         [MaterialProgressController::class, 'complete']
     )->whereNumber('material');
+        // Quiz
+    Route::get('/subjects/{subject}/modules', [QuizController::class, 'modules'])
+        ->whereNumber('subject');
+
+    Route::post('/modules/{module}/attempts', [QuizController::class, 'startAttempt'])
+        ->whereNumber('module');
+
+    Route::post('/attempts/{attempt}/answers', [QuizController::class, 'submitAnswer'])
+        ->whereNumber('attempt');
+
+    Route::post('/attempts/{attempt}/finish', [QuizController::class, 'finish'])
+        ->whereNumber('attempt');
+
+    Route::get('/attempts/{attempt}/review', [QuizController::class, 'review'])
+        ->whereNumber('attempt');
 });
 
+// Konten pembelajaran publik
+// Konten pembelajaran publik
+Route::get('/categories', [CategoryController::class, 'index']);
+
+Route::get(
+    '/categories/{category}/subjects',
+    [SubjectController::class, 'index']
+)->whereNumber('category');
+
+// Konten materi membutuhkan login agar status progres pengguna terbaca
 // Konten pembelajaran publik
 Route::get('/categories', [CategoryController::class, 'index']);
 

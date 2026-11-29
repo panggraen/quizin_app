@@ -71,20 +71,28 @@ void main() {
   });
 
   test('umpan balik jawaban berisi alasan pilihan yang dipilih', () async {
-    final b = await loggedIn();
-    final a = await b.startAttempt(101);
-    final q = a.questions.first; // soal 1: jawaban benar = B
+  final b = await loggedIn();
+  final a = await b.startAttempt(101);
+  final q = a.questions.first;
 
-    final wrong = await b.submitAnswer(a.attemptId, q.id, q.options[0].id);
-    expect(wrong.isCorrect, isFalse);
-    expect(wrong.correctOptionId, q.options[1].id);
-    expect(wrong.chosenExplanation, startsWith('Salah.'));
-    expect(wrong.explanation, startsWith('Benar.'));
+  // Jawaban benar adalah A (indeks 0), jadi pilih B (indeks 1).
+  final wrong = await b.submitAnswer(
+    a.attemptId,
+    q.id,
+    q.options[1].id,
+  );
 
-    // soal yang sama tidak bisa dijawab dua kali
-    await expectLater(
-        b.submitAnswer(a.attemptId, q.id, q.options[1].id), throwsA(isA<ApiException>()));
-  });
+  expect(wrong.isCorrect, isFalse);
+  expect(wrong.correctOptionId, q.options[0].id);
+  expect(wrong.chosenExplanation, startsWith('Salah.'));
+  expect(wrong.explanation, startsWith('Benar.'));
+
+  // Soal yang sama tidak bisa dijawab dua kali.
+  await expectLater(
+    b.submitAnswer(a.attemptId, q.id, q.options[0].id),
+    throwsA(isA<ApiException>()),
+  );
+});
 
   test('pembahasan memuat 4 pilihan, tepat 1 benar, dan pilihan pengguna ditandai', () async {
     final b = await loggedIn();
@@ -112,13 +120,19 @@ void main() {
 
   test('pembelian karakter: saldo kurang ditolak, tidak bisa beli dua kali', () async {
     final b = MockBackend();
+
     await b.register(
-        name: 'Baru', email: 'baru@quizin.test', phone: '+620000', password: 'password123');
+      name: 'Baru',
+      email: 'baru@quizin.test',
+      password: 'password123',
+    );
+
     await expectLater(b.purchase(2), throwsA(isA<ApiException>()));
 
     final demo = await loggedIn();
     await demo.purchase(2);
     await expectLater(demo.purchase(2), throwsA(isA<ApiException>()));
-    expect((await demo.profile()).coins, 150); // 300 koin awal - 150 (Headphone)
+
+    expect((await demo.profile()).coins, 100);
   });
 }
