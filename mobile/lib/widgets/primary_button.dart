@@ -1,5 +1,9 @@
+
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:quizin_app/core/theme/app_colors.dart';
+import 'package:quizin_app/services/audio_service.dart';
 
 class PrimaryButton extends StatelessWidget {
   const PrimaryButton({
@@ -21,7 +25,12 @@ class PrimaryButton extends StatelessWidget {
       width: double.infinity,
       height: 48,
       child: FilledButton(
-        onPressed: loading ? null : onPressed,
+        onPressed: loading || onPressed == null
+            ? null
+            : () {
+                unawaited(AudioService.click());
+                onPressed!.call();
+              },
         style: FilledButton.styleFrom(
           backgroundColor: color ?? AppColors.navy,
           foregroundColor: Colors.white,
@@ -33,9 +42,18 @@ class PrimaryButton extends StatelessWidget {
             ? const SizedBox(
                 width: 20,
                 height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Colors.white,
+                ),
               )
-            : Text(label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+            : Text(
+                label,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 15,
+                ),
+              ),
       ),
     );
   }

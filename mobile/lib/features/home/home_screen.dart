@@ -20,6 +20,9 @@ import 'package:quizin_app/widgets/cloud_mascot.dart';
 import 'package:quizin_app/widgets/screen_scaffold.dart';
 import 'package:quizin_app/widgets/state_widgets.dart';
 
+import 'package:quizin_app/features/materi/material_detail_screen.dart';
+import 'package:quizin_app/features/pembahasan/review_screen.dart';
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.onPlay});
   final VoidCallback onPlay;
@@ -78,6 +81,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   late Future<List<CategoryModel>> _categories;
   late Future<ProgressModel> _progress;
+
+
 
   @override
   void initState() {
@@ -869,52 +874,153 @@ class _HomeScreenState extends State<HomeScreen> {
     return '${t.day} ${_months[t.month - 1]} ${t.year}, $hh.$mm';
   }
 
-  Widget _activityTile(ProgressItemModel it) {
-    final d = _describe(it);
-    final radius = BorderRadius.circular(18);
+  Future<void> _openActivity(ProgressItemModel it) async {
+  if (it.type == 'quiz') {
+    final attemptId = it.attemptId;
 
-    return Material(
-      color: _dark ? Colors.white.withValues(alpha: 0.06) : const Color(0xFFF4F8FF),
-      borderRadius: radius,
-      child: InkWell(
-        borderRadius: radius,
-        onTap: () => _goTab(3),
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: Row(
-            children: [
-              CategoryIcon(name: d.category, size: 48),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      d.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 16,
-                        color: AppColors.accent(context),
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      d.subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 13, color: AppColors.muted),
-                    ),
-                  ],
-                ),
-              ),
-              const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
-            ],
-          ),
+    if (attemptId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Data pembahasan kuis tidak ditemukan.'),
         ),
+      );
+      return;
+    }
+
+    pushScreen(
+      context,
+      ReviewScreen(attemptId: attemptId),
+    );
+    return;
+  }
+
+  final materialId = it.materialId;
+  final subjectId = it.subjectId;
+  final categoryId = it.categoryId;
+
+  if (materialId == null ||
+      subjectId == null ||
+      categoryId == null) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Data materi tidak ditemukan.'),
       ),
     );
+    return;
   }
+
+  try {
+    final subjects = await context
+        .read<MaterialProvider>()
+        .subjects(categoryId);
+
+    if (!mounted) return;
+
+    final matches = subjects.where((s) => s.id == subjectId);
+
+    if (matches.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Mata pelajaran tidak ditemukan.'),
+        ),
+      );
+      return;
+    }
+
+    pushScreen(
+      context,
+      MaterialDetailScreen(
+        materialId: materialId,
+        subject: matches.first,
+      ),
+    );
+  } catch (e) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Gagal membuka aktivitas: $e')),
+    );
+  }
+}
+
+  Widget _activityTile(ProgressItemModel it) {
+  final d = _describe(it);
+  final isQuiz = it.type == 'quiz';
+  final radius = BorderRadius.circular(18);
+
+  final iconColor = isQuiz
+      ? const Color(0xFF7B4DE0)
+      : AppColors.primary;
+
+  final iconBackground = isQuiz
+      ? const Color(0xFFEADFFF)
+      : const Color(0xFFDDF7EE);
+
+  return Material(
+    color: _dark
+        ? Colors.white.withValues(alpha: 0.06)
+        : const Color(0xFFF4F8FF),
+    borderRadius: radius,
+    child: InkWell(
+      borderRadius: radius,
+      onTap: () => _openActivity(it),
+      child: Padding(
+        padding: const EdgeInsets.all(10),
+        child: Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: _dark
+                    ? iconBackground.withValues(alpha: 0.2)
+                    : iconBackground,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(
+                isQuiz
+                    ? Icons.sports_esports_rounded
+                    : Icons.menu_book_rounded,
+                size: 26,
+                color: iconColor,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    d.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 16,
+                      color: AppColors.accent(context),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    d.subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: AppColors.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: AppColors.muted,
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
 }

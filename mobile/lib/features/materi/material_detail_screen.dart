@@ -7,12 +7,12 @@ import 'package:quizin_app/features/quiz/module_list_screen.dart';
 import 'package:quizin_app/models/material_model.dart';
 import 'package:quizin_app/models/subject_model.dart';
 import 'package:quizin_app/providers/material_provider.dart';
-import 'package:quizin_app/providers/profile_provider.dart';
 import 'package:quizin_app/widgets/async_view.dart';
 import 'package:quizin_app/widgets/page_header.dart';
 import 'package:quizin_app/widgets/primary_button.dart';
 import 'package:quizin_app/widgets/screen_scaffold.dart';
 import 'package:quizin_app/widgets/secondary_button.dart';
+import 'package:quizin_app/providers/profile_provider.dart';
 
 class _DetailData {
   _DetailData(this.material, this.allDone);
@@ -50,21 +50,39 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
   }
 
   Future<void> _complete(MaterialModel m) async {
-    setState(() => _saving = true);
-    try {
-      final r = await context.read<MaterialProvider>().complete(m.id);
+  setState(() => _saving = true);
+
+  try {
+    final result =
+        await context.read<MaterialProvider>().complete(m.id);
+
+    if (!mounted) return;
+
+    if (result.isCompleted) {
+      // Perbarui data profil dari API.
+      await context.read<ProfileProvider>().refreshAfterMaterial();
+
       if (!mounted) return;
-      context.read<ProfileProvider>().load();
+
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => MaterialDoneScreen(xpAwarded: r.xpAwarded)),
+        MaterialPageRoute(
+          builder: (_) => MaterialDoneScreen(
+            xpAwarded: result.xpAwarded,
+            coinsAwarded: result.coinsAwarded,
+          ),
+        ),
       );
-    } catch (e) {
-      if (mounted) {
-        setState(() => _saving = false);
-        showMessage(context, 'Gagal menyimpan. Coba lagi.');
-      }
+    } else {
+      setState(() => _saving = false);
+      showMessage(context, 'Materi belum berhasil diselesaikan.');
     }
+  } catch (e) {
+    if (!mounted) return;
+
+    setState(() => _saving = false);
+    showMessage(context, 'Gagal menyimpan progres: $e');
   }
+}
 
   @override
   Widget build(BuildContext context) {
@@ -119,20 +137,12 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                         ),
                       ),
                       const SizedBox(height: 22),
-                      if (!d.allDone) ...[
-                        Text('Peringatan',
-                            style: TextStyle(
-                                fontWeight: FontWeight.w700, color: AppColors.text(context))),
-                        Text(
-                            'Selesaikan semua materi di bidang ini dulu sebelum melakukan uji pemahaman (Kuis).',
-                            style: TextStyle(fontSize: 12, color: AppColors.text(context))),
-                        const SizedBox(height: 8),
-                      ],
                       SecondaryButton(
                         label: 'Uji Pemahaman',
-                        onPressed: d.allDone
-                            ? () => pushScreen(context, ModuleListScreen(subject: widget.subject))
-                            : null,
+                        onPressed: () => pushScreen(
+                          context,
+                          ModuleListScreen(subject: widget.subject),
+                        ),
                       ),
                       const SizedBox(height: 10),
                       PrimaryButton(

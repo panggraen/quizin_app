@@ -20,14 +20,12 @@ class _MockUser {
     required this.id,
     required this.name,
     required this.email,
-    required this.phone,
     required this.password,
   });
 
   final int id;
   String name;
   final String email;
-  final String phone;
   final String password;
   int activeCharacterId = 1;
   final Set<int> ownedCharacters = {1};
@@ -102,64 +100,57 @@ class MockBackend
     (id: 6, categoryId: 4, name: 'Dasar Komputer'),
   ];
 
-  static const List<({int id, int subjectId, String title, String content})> _materials = [
-    (
-      id: 1,
-      subjectId: 1,
-      title: 'Fotosintesis',
-      content:
-          'Fotosintesis adalah proses tumbuhan hijau membuat makanan sendiri. Dengan bantuan klorofil, tumbuhan menyerap cahaya matahari, air, dan karbon dioksida, lalu mengubahnya menjadi glukosa dan oksigen.'
-    ),
-    (
-      id: 2,
-      subjectId: 1,
-      title: 'Sel',
-      content:
-          'Sel adalah unit terkecil penyusun makhluk hidup. [Konten contoh: isi sebenarnya diisi admin lewat Panel Filament.]'
-    ),
-    (
-      id: 3,
-      subjectId: 2,
-      title: 'Gerak Lurus',
-      content:
-          'Gerak lurus adalah gerak benda pada lintasan lurus. [Konten contoh: isi sebenarnya diisi admin.]'
-    ),
-    (
-      id: 4,
-      subjectId: 3,
-      title: 'Zat',
-      content:
-          'Zat adalah segala sesuatu yang memiliki massa dan menempati ruang. [Konten contoh: isi sebenarnya diisi admin.]'
-    ),
-    (
-      id: 5,
-      subjectId: 3,
-      title: 'Senyawa',
-      content:
-          'Senyawa merupakan zat kimia murni yang terbentuk dari dua atau lebih unsur dengan perbandingan massa yang tetap melalui reaksi kimia.'
-    ),
-    (
-      id: 6,
-      subjectId: 4,
-      title: 'Kerajaan Hindu-Buddha',
-      content:
-          'Kerajaan Hindu-Buddha adalah kerajaan awal di Nusantara. [Konten contoh: isi sebenarnya diisi admin.]'
-    ),
-    (
-      id: 7,
-      subjectId: 5,
-      title: 'Persamaan Linear',
-      content:
-          'Persamaan linear adalah persamaan dengan variabel berpangkat satu. [Konten contoh: isi sebenarnya diisi admin.]'
-    ),
-    (
-      id: 8,
-      subjectId: 6,
-      title: 'Perangkat Keras',
-      content:
-          'Perangkat keras adalah bagian fisik komputer. [Konten contoh: isi sebenarnya diisi admin.]'
-    ),
-  ];
+static const List<({int id, int subjectId, String title, String content})> _materials = [
+  (
+    id: 1,
+    subjectId: 1,
+    title: 'Pengenalan Sel',
+    content:
+        'Sel adalah unit struktural dan fungsional terkecil penyusun makhluk hidup. Sel memiliki berbagai bagian, seperti membran sel, sitoplasma, dan organel yang bekerja sama untuk menjalankan proses kehidupan.'
+  ),
+  (
+    id: 3,
+    subjectId: 2,
+    title: 'Gerak Lurus',
+    content:
+        'Gerak lurus adalah gerak benda pada lintasan lurus. [Konten contoh: isi sebenarnya diisi admin.]'
+  ),
+  (
+    id: 4,
+    subjectId: 3,
+    title: 'Zat',
+    content:
+        'Zat adalah segala sesuatu yang memiliki massa dan menempati ruang. [Konten contoh: isi sebenarnya diisi admin.]'
+  ),
+  (
+    id: 5,
+    subjectId: 3,
+    title: 'Senyawa',
+    content:
+        'Senyawa merupakan zat kimia murni yang terbentuk dari dua atau lebih unsur dengan perbandingan massa yang tetap melalui reaksi kimia.'
+  ),
+  (
+    id: 6,
+    subjectId: 4,
+    title: 'Kerajaan Hindu-Buddha',
+    content:
+        'Kerajaan Hindu-Buddha adalah kerajaan awal di Nusantara. [Konten contoh: isi sebenarnya diisi admin.]'
+  ),
+  (
+    id: 7,
+    subjectId: 5,
+    title: 'Persamaan Linear',
+    content:
+        'Persamaan linear adalah persamaan dengan variabel berpangkat satu. [Konten contoh: isi sebenarnya diisi admin.]'
+  ),
+  (
+    id: 8,
+    subjectId: 6,
+    title: 'Perangkat Keras',
+    content:
+        'Perangkat keras adalah bagian fisik komputer. [Konten contoh: isi sebenarnya diisi admin.]'
+  ),
+];
 
   static const List<({int id, String name, String description, int price})> _characters = [
     (id: 1, name: 'Nimbi', description: 'Maskot awan tanpa aksesori.', price: 0),
@@ -196,73 +187,91 @@ class MockBackend
   //            benar = kenapa benar; alasan lainnya = kenapa salah.
   static const Map<int, List<_QuizItem>> _quizBank = {
     // Biologi - Modul 1 (Fotosintesis: dasar)
+
+    // Biologi - Modul 1 (Pengenalan Sel)
     101: [
-        (
-          question: 'Apa fungsi utama klorofil pada tumbuhan?',
-          options: [
-            'Menyerap air',
-            'Menangkap cahaya matahari untuk fotosintesis',
-            'Menyimpan cadangan makanan',
-            'Melindungi sel dari sinar UV',
-          ],
-          correct: 1,
-          reasons: [
-            'Salah. Air diserap oleh akar dari dalam tanah, lalu diangkut ke daun lewat pembuluh xilem. Klorofil tidak ikut menyerap air; klorofil hanya memakai air itu sebagai bahan baku fotosintesis.',
-            'Benar. Klorofil adalah pigmen hijau di dalam kloroplas yang menyerap energi cahaya matahari. Energi inilah yang dipakai untuk mengubah air dan karbon dioksida menjadi glukosa dan oksigen. Tanpa klorofil, fotosintesis tidak bisa berjalan.',
-            'Salah. Cadangan makanan disimpan tumbuhan dalam bentuk amilum di bagian seperti akar, umbi, batang, atau biji. Klorofil bertugas menangkap cahaya, bukan menyimpan makanan.',
-            'Salah. Perlindungan dari sinar UV berkaitan dengan lapisan pelindung dan pigmen lain pada daun, bukan fungsi utama klorofil. Klorofil justru memanfaatkan cahaya, bukan menahannya.',
-          ],
-        ),
-        (
-          question: 'Apa hasil utama fotosintesis?',
-          options: [
-            'Karbon dioksida dan air',
-            'Glukosa dan oksigen',
-            'Protein dan lemak',
-            'Nitrogen dan air',
-          ],
-          correct: 1,
-          reasons: [
-            'Salah. Karbon dioksida dan air adalah bahan baku yang masuk ke proses fotosintesis, bukan hasilnya. Keduanya habis dipakai untuk membentuk glukosa.',
-            'Benar. Tumbuhan memakai karbon dioksida dan air sebagai bahan baku. Dengan bantuan cahaya, keduanya diubah menjadi glukosa sebagai makanan tumbuhan, dan oksigen yang dilepas ke udara sebagai gas buangan.',
-            'Salah. Protein dan lemak dibuat tumbuhan sesudahnya, memakai glukosa dan unsur lain seperti nitrogen dari tanah. Keduanya bukan hasil langsung fotosintesis.',
-            'Salah. Nitrogen diserap akar dari tanah dalam bentuk senyawa seperti nitrat, bukan dihasilkan fotosintesis. Air juga bahan baku, bukan hasil.',
-          ],
-        ),
-        (
-          question: 'Gas apa yang diserap tumbuhan untuk fotosintesis?',
-          options: ['Oksigen', 'Nitrogen', 'Karbon dioksida', 'Hidrogen'],
-          correct: 2,
-          reasons: [
-            'Salah. Oksigen justru dilepaskan tumbuhan sebagai hasil fotosintesis. Tumbuhan memang memakai oksigen, tetapi untuk respirasi, bukan sebagai bahan baku fotosintesis.',
-            'Salah. Walaupun nitrogen adalah gas terbanyak di udara, tumbuhan tidak memakainya langsung untuk fotosintesis. Nitrogen diambil akar dari tanah dalam bentuk senyawa.',
-            'Benar. Karbon dioksida diserap dari udara lewat stomata, yaitu pori-pori kecil di permukaan daun. Gas ini menjadi bahan baku utama pembuatan glukosa.',
-            'Salah. Hidrogen bebas hampir tidak ada di udara. Hidrogen untuk membentuk glukosa berasal dari air yang diserap akar.',
-          ],
-        ),
-        (
-          question: 'Di bagian sel mana fotosintesis berlangsung?',
-          options: ['Mitokondria', 'Inti sel', 'Ribosom', 'Kloroplas'],
-          correct: 3,
-          reasons: [
-            'Salah. Mitokondria adalah tempat respirasi sel, yaitu mengubah glukosa menjadi energi. Ini berlawanan arah dengan fotosintesis yang justru membentuk glukosa.',
-            'Salah. Inti sel mengatur kegiatan sel dan menyimpan materi genetik (DNA). Inti sel tidak mengandung klorofil sehingga tidak bisa menangkap cahaya.',
-            'Salah. Ribosom adalah tempat pembuatan protein. Ribosom tidak punya klorofil dan tidak terlibat langsung dalam fotosintesis.',
-            'Benar. Kloroplas adalah organel yang mengandung klorofil. Di dalamnya cahaya ditangkap dan diubah menjadi energi kimia pada glukosa, sehingga di sinilah fotosintesis berlangsung.',
-          ],
-        ),
-        (
-          question: 'Apa sumber energi utama fotosintesis?',
-          options: ['Panas bumi', 'Air hujan', 'Cahaya matahari', 'Angin'],
-          correct: 2,
-          reasons: [
-            'Salah. Panas bumi berasal dari dalam bumi dan bukan berupa cahaya, sehingga tidak bisa ditangkap oleh klorofil.',
-            'Salah. Air hujan menambah air di tanah yang dipakai sebagai bahan baku, tetapi air bukan sumber energi. Fotosintesis tetap butuh energi dari luar.',
-            'Benar. Energi cahaya matahari ditangkap klorofil lalu diubah menjadi energi kimia yang tersimpan di dalam glukosa. Itulah sebabnya fotosintesis hanya berjalan optimal saat ada cahaya.',
-            'Salah. Angin membantu penyerbukan dan penyebaran biji, tetapi tidak menyediakan energi cahaya yang dibutuhkan fotosintesis.',
-          ],
-        ),
+      (
+        question: 'Apa yang dimaksud dengan sel?',
+        options: [
+          'Unit terkecil penyusun makhluk hidup',
+          'Organ terbesar dalam tubuh makhluk hidup',
+          'Kumpulan organ yang memiliki fungsi sama',
+          'Bagian tubuh yang hanya dimiliki tumbuhan',
+        ],
+        correct: 0,
+        reasons: [
+          'Benar. Sel merupakan unit struktural dan fungsional terkecil penyusun makhluk hidup. Sel dapat menjalankan berbagai proses kehidupan.',
+          'Salah. Sel bukan organ terbesar. Organ tersusun atas beberapa jaringan yang bekerja sama menjalankan fungsi tertentu.',
+          'Salah. Kumpulan organ yang bekerja sama membentuk sistem organ, bukan sel.',
+          'Salah. Sel dimiliki oleh semua makhluk hidup, baik hewan, tumbuhan, maupun organisme lainnya.',
+        ],
+      ),
+      (
+        question: 'Siapa ilmuwan yang pertama kali mengamati dan memberi nama sel pada tahun 1665?',
+        options: [
+          'Robert Brown',
+          'Robert Hooke',
+          'Matthias Schleiden',
+          'Theodor Schwann',
+        ],
+        correct: 1,
+        reasons: [
+          'Salah. Robert Brown dikenal karena menemukan inti sel pada tahun 1831.',
+          'Benar. Robert Hooke mengamati irisan gabus menggunakan mikroskop pada tahun 1665 dan memperkenalkan istilah cell atau sel.',
+          'Salah. Matthias Schleiden menyatakan bahwa tumbuhan tersusun atas sel.',
+          'Salah. Theodor Schwann menyatakan bahwa hewan tersusun atas sel.',
+        ],
+      ),
+      (
+        question: 'Apa fungsi utama membran sel?',
+        options: [
+          'Menghasilkan energi untuk sel',
+          'Mengatur keluar masuknya zat',
+          'Menyimpan informasi genetik',
+          'Membentuk protein',
+        ],
+        correct: 1,
+        reasons: [
+          'Salah. Mitokondria merupakan organel yang berperan penting dalam menghasilkan energi melalui respirasi sel.',
+          'Benar. Membran sel membatasi dan melindungi isi sel serta mengatur zat yang masuk dan keluar dari sel.',
+          'Salah. Informasi genetik terutama tersimpan dalam DNA yang terdapat di inti sel pada sel eukariotik.',
+          'Salah. Protein dibuat oleh ribosom, bukan membran sel.',
+        ],
+      ),
+      (
+        question: 'Organel yang berfungsi sebagai pusat pengendali aktivitas sel dan menyimpan DNA pada sel eukariotik adalah?',
+        options: [
+          'Ribosom',
+          'Mitokondria',
+          'Inti sel (nukleus)',
+          'Lisosom',
+        ],
+        correct: 2,
+        reasons: [
+          'Salah. Ribosom berfungsi sebagai tempat sintesis atau pembuatan protein.',
+          'Salah. Mitokondria berperan dalam respirasi sel untuk menghasilkan energi.',
+          'Benar. Inti sel atau nukleus mengandung sebagian besar DNA dan berperan mengatur aktivitas sel.',
+          'Salah. Lisosom berfungsi mencerna zat dan menguraikan komponen sel yang sudah tidak diperlukan.',
+        ],
+      ),
+      (
+        question: 'Organel yang menjadi tempat utama berlangsungnya respirasi sel untuk menghasilkan energi adalah?',
+        options: [
+          'Kloroplas',
+          'Vakuola',
+          'Badan Golgi',
+          'Mitokondria',
+        ],
+        correct: 3,
+        reasons: [
+          'Salah. Kloroplas merupakan tempat berlangsungnya fotosintesis pada sel tumbuhan dan organisme fotosintetik tertentu.',
+          'Salah. Vakuola berfungsi menyimpan air, zat makanan, pigmen, dan berbagai zat lainnya.',
+          'Salah. Badan Golgi berfungsi memodifikasi, mengemas, dan mendistribusikan protein serta lipid.',
+          'Benar. Mitokondria merupakan tempat utama respirasi aerob yang menghasilkan ATP sebagai sumber energi bagi aktivitas sel.',
+        ],
+      ),
     ],
+
     // Biologi - Modul 2 (Fotosintesis: mudah)
     102: [
         (
@@ -392,17 +401,32 @@ class MockBackend
   int _userSeq = 0;
   int _attemptSeq = 0;
 
+  void setCurrentUser(UserModel user) {
+  final mockUser = _MockUser(
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    password: '',
+  );
+
+  mockUser.activeCharacterId = user.activeCharacterId;
+  mockUser.rewardXp[0] = user.totalXp;
+  mockUser.rewardCoins[0] = user.coins;
+
+  _me = mockUser;
+}
+
   MockBackend() {
-    // Akun contoh (DUMMY). 300 koin awal hanya agar toko bisa dicoba.
-    final demo = _MockUser(
-      id: ++_userSeq,
-      name: 'Oncom',
-      email: 'demo@quizin.test',
-      phone: '+6281234567890',
-      password: 'password123',
-    );
-    demo.rewardCoins[0] = 300;
-    _users.add(demo);
+  // Akun contoh (DUMMY). 300 koin awal hanya agar toko bisa dicoba.
+  final demo = _MockUser(
+    id: ++_userSeq,
+    name: 'Oncom',
+    email: 'demo@quizin.test',
+    password: 'password123',
+  );
+
+  demo.rewardCoins[0] = 300;
+  _users.add(demo);
   }
 
   Future<void> _wait() => Future<void>.delayed(const Duration(milliseconds: 250));
@@ -426,7 +450,7 @@ class MockBackend
       id: u.id,
       name: u.name,
       email: u.email,
-      phone: u.phone,
+      phone: '',
       totalXp: xp,
       coins: _coins(u),
       level: xp ~/ 100 + 1,
@@ -475,23 +499,26 @@ class MockBackend
   Future<UserModel> register({
     required String name,
     required String email,
-    required String phone,
     required String password,
   }) async {
     await _wait();
+
     final mail = email.trim().toLowerCase();
+
     if (_users.any((u) => u.email == mail)) {
       throw ApiException('Email sudah terdaftar.');
     }
+
     final user = _MockUser(
       id: ++_userSeq,
       name: name.trim(),
       email: mail,
-      phone: phone.trim(),
       password: password,
     );
+
     _users.add(user);
     _me = user;
+
     return _toModel(user);
   }
 

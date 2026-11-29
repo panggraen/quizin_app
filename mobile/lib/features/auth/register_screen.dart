@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -26,12 +27,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
-  final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
   final _emailFocusNode = FocusNode();
-  final _phoneFocusNode = FocusNode();
   final _passwordFocusNode = FocusNode();
   final _confirmPasswordFocusNode = FocusNode();
 
@@ -42,19 +41,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
   void dispose() {
     _nameController.dispose();
     _emailController.dispose();
-    _phoneController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
 
     _emailFocusNode.dispose();
-    _phoneFocusNode.dispose();
     _passwordFocusNode.dispose();
     _confirmPasswordFocusNode.dispose();
 
     super.dispose();
   }
 
-  Future<void> _submit() async {
+
+    Future<void> _submit() async {
     final auth = context.read<AuthProvider>();
 
     if (auth.loading) return;
@@ -66,7 +64,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final success = await auth.register(
       name: _nameController.text.trim(),
       email: _emailController.text.trim(),
-      phone: _phoneController.text.trim(),
       password: _passwordController.text,
     );
 
@@ -75,8 +72,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (success) {
       TextInput.finishAutofillContext();
 
+      showMessage(
+        context,
+        'Registrasi berhasil. Silakan login.',
+      );
+
       Navigator.of(context).pushNamedAndRemoveUntil(
-        AppRoutes.main,
+        AppRoutes.login,
         (route) => false,
       );
     } else {
@@ -88,6 +90,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       );
     }
   }
+
 
   Widget _label(String text) {
     return Padding(
@@ -210,7 +213,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.email],
-                  onFieldSubmitted: (_) => _phoneFocusNode.requestFocus(),
+                  onFieldSubmitted: (_) => _passwordFocusNode.requestFocus(),
                   decoration: const InputDecoration(
                     hintText: 'Email@gmail.com',
                   ),
@@ -220,35 +223,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     if (!_emailRegex.hasMatch(email)) {
                       return 'Format email tidak valid';
                     }
-                    return null;
-                  },
-                ),
-
-                // NOMOR TELEPON
-                _label('Nomor Telepon'),
-                TextFormField(
-                  controller: _phoneController,
-                  focusNode: _phoneFocusNode,
-                  readOnly: loading,
-                  keyboardType: TextInputType.phone,
-                  textInputAction: TextInputAction.next,
-                  autofillHints: const [AutofillHints.telephoneNumber],
-                  onFieldSubmitted: (_) => _passwordFocusNode.requestFocus(),
-                  decoration: const InputDecoration(hintText: '62...'),
-                  validator: (value) {
-                    final digits =
-                        (value ?? '').replaceAll(RegExp(r'[^0-9]'), '');
-
-                    if (digits.isEmpty) return 'Nomor telepon wajib diisi';
-
-                    if (digits.length < 9 || digits.length > 15) {
-                      return 'Panjang nomor telepon tidak valid';
-                    }
-
-                    if (RegExp(r'^0+$').hasMatch(digits)) {
-                      return 'Nomor telepon tidak valid';
-                    }
-
                     return null;
                   },
                 ),
@@ -274,7 +248,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     }
                     return null;
                   },
-                  onSubmitted: () => _confirmPasswordFocusNode.requestFocus(),
+                  onSubmitted: () =>
+                      _confirmPasswordFocusNode.requestFocus(),
                 ),
 
                 // KONFIRMASI PASSWORD

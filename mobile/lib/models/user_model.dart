@@ -1,10 +1,15 @@
+
 import 'package:quizin_app/models/json_utils.dart';
 
 class UserModel {
   final int id;
   final String name;
   final String email;
+
+  // Dipertahankan sementara agar tidak merusak fitur FE lain.
+  // Backend saat ini tidak mengirim nomor telepon.
   final String phone;
+
   final int totalXp;
   final int coins;
   final int level;
@@ -16,7 +21,7 @@ class UserModel {
     required this.id,
     required this.name,
     required this.email,
-    required this.phone,
+    this.phone = '',
     required this.totalXp,
     required this.coins,
     required this.level,
@@ -28,16 +33,36 @@ class UserModel {
   /// XP di dalam level sekarang (level naik tiap 100 XP).
   int get xpInLevel => totalXp % 100;
 
-  factory UserModel.fromJson(Map<String, dynamic> j) => UserModel(
-        id: toInt(j['id']),
-        name: j['name'] as String? ?? '',
-        email: j['email'] as String? ?? '',
-        phone: j['phone'] as String? ?? '',
-        totalXp: toInt(j['total_xp']),
-        coins: toInt(j['coins']),
-        level: toInt(j['level']),
-        activeCharacterId: toInt(j['active_character_id']),
-        materialsCompleted: toInt(j['materials_completed']),
-        modulesCompleted: toInt(j['modules_completed']),
-      );
+  factory UserModel.fromJson(Map<String, dynamic> json) {
+    // Mendukung respons langsung maupun respons dengan pembungkus "user".
+    final userData = json['user'] is Map
+        ? Map<String, dynamic>.from(json['user'] as Map)
+        : json;
+
+    final statsData = userData['stats'] is Map
+        ? Map<String, dynamic>.from(userData['stats'] as Map)
+        : <String, dynamic>{};
+
+    return UserModel(
+      id: toInt(userData['id']),
+      name: userData['name'] as String? ?? '',
+      email: userData['email'] as String? ?? '',
+      phone: '',
+      totalXp: toInt(
+        statsData['xp'] ?? statsData['total_xp'] ?? userData['total_xp'],
+      ),
+      coins: toInt(
+      statsData['coin_balance'] ??
+      statsData['coins'] ??
+      userData['coins'],
+      ),
+      level: toInt(statsData['level'] ?? userData['level']),
+      activeCharacterId: toInt(
+        statsData['active_character_id'] ??
+            userData['active_character_id'],
+      ),
+      materialsCompleted: toInt(userData['materials_completed']),
+      modulesCompleted: toInt(userData['modules_completed']),
+    );
+  }
 }

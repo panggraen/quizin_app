@@ -13,8 +13,15 @@ dependencies:
     sdk: flutter
   cupertino_icons: ^1.0.8
   provider: ^6.1.5
-
   material_ui: any
+
+  # API Integration
+  http: ^1.6.0
+
+  # Penyimpanan token autentikasi
+  flutter_secure_storage: ^9.2.4
+  audioplayers: ^6.8.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
