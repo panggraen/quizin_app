@@ -76,6 +76,7 @@ class AnswerResultModel {
       );
 }
 
+
 class AttemptResultModel {
   final int attemptId;
   final int correctCount;
@@ -83,6 +84,7 @@ class AttemptResultModel {
   final int scorePercent;
   final int xpAwarded;
   final int coinsAwarded;
+  final bool checkInRecorded;
 
   /// false jika modul ini sudah pernah diselesaikan (tidak ada hadiah lagi).
   final bool rewardGiven;
@@ -95,9 +97,11 @@ class AttemptResultModel {
     required this.xpAwarded,
     required this.coinsAwarded,
     required this.rewardGiven,
+    this.checkInRecorded = false,
   });
 
-  factory AttemptResultModel.fromJson(Map<String, dynamic> j) => AttemptResultModel(
+  factory AttemptResultModel.fromJson(Map<String, dynamic> j) =>
+      AttemptResultModel(
         attemptId: toInt(j['attempt_id']),
         correctCount: toInt(j['correct_count']),
         totalQuestions: toInt(j['total_questions']),
@@ -105,6 +109,7 @@ class AttemptResultModel {
         xpAwarded: toInt(j['xp_awarded']),
         coinsAwarded: toInt(j['coins_awarded']),
         rewardGiven: toBool(j['reward_given']),
+        checkInRecorded: toBool(j['check_in_recorded']),
       );
 }
 

@@ -47,6 +47,7 @@ class MaterialCompletionModel {
   final int coinsAwarded;
   final bool alreadyCompleted;
   final String? completedAt;
+  final bool checkInRecorded;
 
   const MaterialCompletionModel({
     this.materialId = 0,
@@ -55,6 +56,7 @@ class MaterialCompletionModel {
     this.coinsAwarded = 0,
     this.alreadyCompleted = false,
     this.completedAt,
+    this.checkInRecorded = false,
   });
 
   factory MaterialCompletionModel.fromJson(Map<String, dynamic> j) {
@@ -69,6 +71,7 @@ class MaterialCompletionModel {
       coinsAwarded: toInt(data['coins_awarded']),
       alreadyCompleted: toBool(data['already_completed']),
       completedAt: data['completed_at'] as String?,
+      checkInRecorded: toBool(data['check_in_recorded']),
     );
   }
 }

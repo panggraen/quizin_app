@@ -49,40 +49,48 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
     }();
   }
 
+  
   Future<void> _complete(MaterialModel m) async {
-  setState(() => _saving = true);
+    setState(() => _saving = true);
 
-  try {
-    final result =
-        await context.read<MaterialProvider>().complete(m.id);
-
-    if (!mounted) return;
-
-    if (result.isCompleted) {
-      // Perbarui data profil dari API.
-      await context.read<ProfileProvider>().refreshAfterMaterial();
+    try {
+      final result =
+          await context.read<MaterialProvider>().complete(m.id);
 
       if (!mounted) return;
 
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (_) => MaterialDoneScreen(
-            xpAwarded: result.xpAwarded,
-            coinsAwarded: result.coinsAwarded,
-          ),
-        ),
-      );
-    } else {
-      setState(() => _saving = false);
-      showMessage(context, 'Materi belum berhasil diselesaikan.');
-    }
-  } catch (e) {
-    if (!mounted) return;
+      if (result.isCompleted) {
+        if (result.checkInRecorded) {
+          showMessage(
+            context,
+            'Yeay! Daily Streak kamu berhasil tercatat hari ini!',
+          );
+        }
 
-    setState(() => _saving = false);
-    showMessage(context, 'Gagal menyimpan progres: $e');
+        await context.read<ProfileProvider>().refreshAfterMaterial();
+
+        if (!mounted) return;
+
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (_) => MaterialDoneScreen(
+              xpAwarded: result.xpAwarded,
+              coinsAwarded: result.coinsAwarded,
+            ),
+          ),
+        );
+      } else {
+        setState(() => _saving = false);
+        showMessage(context, 'Materi belum berhasil diselesaikan.');
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() => _saving = false);
+      showMessage(context, 'Gagal menyimpan progres: $e');
+    }
   }
-}
+
 
   @override
   Widget build(BuildContext context) {

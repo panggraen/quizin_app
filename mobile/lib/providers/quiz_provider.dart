@@ -47,7 +47,9 @@ class QuizProvider extends ChangeNotifier {
       lastResult = await _service.submitAnswer(attempt!.attemptId, currentQuestion.id, optionId);
       outcomes[index] = lastResult!.isCorrect;
       return true;
-    } catch (e) {
+    } catch (e, stackTrace) {
+      debugPrint('ERROR QUIZ ANSWER: $e');
+      debugPrintStack(stackTrace: stackTrace);
       selectedOptionId = null;
       error = errorMessage(e);
       return false;
@@ -73,7 +75,9 @@ class QuizProvider extends ChangeNotifier {
     try {
       result = await _service.finish(attempt!.attemptId);
       return true;
-    } catch (e) {
+    } catch (e, stackTrace) {
+      debugPrint('ERROR QUIZ FINISH: $e');
+      debugPrintStack(stackTrace: stackTrace);
       error = errorMessage(e);
       return false;
     } finally {

@@ -45,7 +45,15 @@ class QuizPlayScreen extends StatelessWidget {
       showMessage(context, quiz.error ?? 'Gagal menyelesaikan kuis.');
       return;
     }
+    if (quiz.result?.checkInRecorded == true) {
+      showMessage(
+        context,
+        'Yeay! Daily Streak kamu berhasil tercatat hari ini!',
+      );
+    }
+
     context.read<ProfileProvider>().load();
+
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => const QuizResultScreen()),
     );

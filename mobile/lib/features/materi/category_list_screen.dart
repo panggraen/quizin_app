@@ -26,7 +26,7 @@ class CategoryListScreen extends StatefulWidget {
 }
 
 class _CategoryListScreenState extends State<CategoryListScreen> {
-  static const double _maxWidth = 720;
+  static const double _maxWidth = 1320;
   static const Color _navy = Color(0xFF0B1F5B);
   static const Color _blue = Color(0xFF1F7BEF);
   static const Color _border = Color(0xFFC9D8F2);
@@ -144,7 +144,7 @@ class _CategoryListScreenState extends State<CategoryListScreen> {
         crossAxisCount: 2,
         mainAxisSpacing: 10,
         crossAxisSpacing: 10,
-        mainAxisExtent: 88,
+        mainAxisExtent: 166,
       ),
       itemBuilder: (context, i) {
         final c = categories[i];
@@ -163,7 +163,7 @@ class _CategoryListScreenState extends State<CategoryListScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  CategoryIcon(name: c.name, size: 34),
+                  CategoryIcon(name: c.name, size: 46),
                   const SizedBox(height: 4),
                   Text(
                     c.name,
@@ -244,7 +244,7 @@ class _CategoryListScreenState extends State<CategoryListScreen> {
           children: [
             for (final i in shown) ...[
               _subjectTile(subjects[i], i + 1),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
             ],
           ],
         );
@@ -265,16 +265,16 @@ class _CategoryListScreenState extends State<CategoryListScreen> {
               : ModuleListScreen(subject: s),
         ),
         child: Ink(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: _border, width: 1.2),
-          ),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: _border, width: 1.2),
+        ),
           child: Row(
             children: [
               Container(
-                width: 44,
-                height: 38,
+                width: 56,
+                height: 52,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(color: _badge, borderRadius: BorderRadius.circular(10)),
                 child: Text('$number',
@@ -290,7 +290,7 @@ class _CategoryListScreenState extends State<CategoryListScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 16,
+                        fontSize: 18,
                         fontWeight: FontWeight.w800,
                         color: _dark ? Colors.white : _navy,
                       ),

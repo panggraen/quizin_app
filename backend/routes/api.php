@@ -1,6 +1,7 @@
 
 <?php
 
+use App\Http\Controllers\Api\DailyStreakController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\SubjectController;
@@ -22,6 +23,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/profile', [ProfileController::class, 'profile']);
     Route::get('/progress', [ProfileController::class, 'progress']);
+    Route::get('/daily-streak', [DailyStreakController::class, 'show']);
 
     // Progres membaca materi
     Route::get(

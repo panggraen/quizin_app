@@ -124,7 +124,7 @@ class QuizController extends Controller
         }
 
         $subject = \App\Models\Subject::with('category')
-        ->find($module->subject_id);
+            ->find($module->subject_id);
 
         if (
             !$subject ||
@@ -149,11 +149,11 @@ class QuizController extends Controller
             ->whereIn('material_id', $publishedMaterialIds)
             ->pluck('material_id');
 
-       if ($module->module_number !== 1) {
+        if ($module->module_number !== 1) {
             if (
                 $publishedMaterialIds->isEmpty() ||
                 $publishedMaterialIds->diff($completedMaterialIds)->isNotEmpty()
-             ) {
+            ) {
                 return response()->json([
                     'message' => 'Selesaikan seluruh materi terbit sebelum membuka kuis.',
                 ], 403);
@@ -309,13 +309,23 @@ class QuizController extends Controller
             'answered_at' => now(),
         ]);
 
+        $explanationData = json_decode($question->explanation ?? '', true);
+
+        $reasons = is_array($explanationData)
+            ? ($explanationData['reasons'] ?? [])
+            : [];
+
+        $summary = is_array($explanationData)
+            ? ($explanationData['summary'] ?? '')
+            : ($question->explanation ?? '');
+
         return response()->json([
             'message' => 'Jawaban berhasil dinilai.',
             'data' => [
                 'is_correct' => (bool) $answer->is_correct,
                 'correct_option_id' => $correctOption?->id ?? 0,
-                'explanation' => $question->explanation ?? '',
-                'chosen_explanation' => '',
+                'explanation' => $summary,
+                'chosen_explanation' => $reasons[$option->option_label] ?? '',
             ],
         ]);
     }
@@ -323,11 +333,17 @@ class QuizController extends Controller
     /**
      * POST /api/attempts/{id}/finish
      */
+    
     public function finish(int $id)
     {
-        $result = DB::transaction(function () use ($id) {
+        $now = now('Asia/Jakarta');
+        $checkinDate = $now->toDateString();
+
+        $result = DB::transaction(function () use ($id, $now, $checkinDate) {
+            $userId = auth()->id();
+
             $attempt = QuizAttempt::where('id', $id)
-                ->where('user_id', auth()->id())
+                ->where('user_id', $userId)
                 ->lockForUpdate()
                 ->first();
 
@@ -339,12 +355,12 @@ class QuizController extends Controller
             }
 
             if ($attempt->status === 'completed') {
-                $progress = UserModuleProgress::where('user_id', auth()->id())
+                $progress = UserModuleProgress::where('user_id', $userId)
                     ->where('quiz_module_id', $attempt->quiz_module_id)
                     ->first();
 
-               $firstCompletion = $progress &&
-    (int) $progress->first_completed_attempt_id === (int) $attempt->id;
+                $firstCompletion = $progress &&
+                    (int) $progress->first_completed_attempt_id === (int) $attempt->id;
 
                 return [
                     'data' => [
@@ -355,6 +371,8 @@ class QuizController extends Controller
                         'xp_awarded' => $firstCompletion ? self::REWARD_XP : 0,
                         'coins_awarded' => $firstCompletion ? self::REWARD_COINS : 0,
                         'reward_given' => (bool) $firstCompletion,
+                        'check_in_recorded' => false,
+                        'check_in_date' => $checkinDate,
                     ],
                 ];
             }
@@ -386,12 +404,12 @@ class QuizController extends Controller
                 'status' => 'completed',
                 'correct_answers' => $correct,
                 'score' => $score,
-                'completed_at' => now(),
+                'completed_at' => $now,
             ]);
 
             $progress = UserModuleProgress::firstOrCreate(
                 [
-                    'user_id' => auth()->id(),
+                    'user_id' => $userId,
                     'quiz_module_id' => $attempt->quiz_module_id,
                 ],
                 [
@@ -410,7 +428,7 @@ class QuizController extends Controller
 
             $progress->attempt_count += 1;
             $progress->best_score = max($progress->best_score, $score);
-            $progress->last_completed_at = now();
+            $progress->last_completed_at = $now;
 
             $xpAwarded = 0;
             $coinsAwarded = 0;
@@ -420,12 +438,12 @@ class QuizController extends Controller
                 $coinsAwarded = self::REWARD_COINS;
 
                 $progress->first_completed_attempt_id = $attempt->id;
-                $progress->first_completed_at = now();
+                $progress->first_completed_at = $now;
                 $progress->xp_awarded = self::REWARD_XP;
                 $progress->coins_awarded = self::REWARD_COINS;
 
                 $stats = UserStat::firstOrCreate(
-                    ['user_id' => auth()->id()],
+                    ['user_id' => $userId],
                     [
                         'total_xp' => 0,
                         'level' => 1,
@@ -433,7 +451,7 @@ class QuizController extends Controller
                     ]
                 );
 
-                $stats = UserStat::where('user_id', auth()->id())
+                $stats = UserStat::where('user_id', $userId)
                     ->lockForUpdate()
                     ->first();
 
@@ -443,7 +461,7 @@ class QuizController extends Controller
                 $stats->save();
 
                 CoinTransaction::create([
-                    'user_id' => auth()->id(),
+                    'user_id' => $userId,
                     'type' => 'quiz_reward',
                     'amount' => self::REWARD_COINS,
                     'balance_after' => $stats->coin_balance,
@@ -454,6 +472,16 @@ class QuizController extends Controller
 
             $progress->save();
 
+            // Catat check-in setelah kuis berhasil diselesaikan.
+            // Tidak bergantung pada apakah pengguna memperoleh reward.
+            $checkInRecorded = DB::table('daily_checkins')
+                ->insertOrIgnore([
+                    'user_id' => $userId,
+                    'checkin_date' => $checkinDate,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]) === 1;
+
             return [
                 'data' => [
                     'attempt_id' => $attempt->id,
@@ -463,6 +491,8 @@ class QuizController extends Controller
                     'xp_awarded' => $xpAwarded,
                     'coins_awarded' => $coinsAwarded,
                     'reward_given' => $firstCompletion,
+                    'check_in_recorded' => $checkInRecorded,
+                    'check_in_date' => $checkinDate,
                 ],
             ];
         });
@@ -508,24 +538,37 @@ class QuizController extends Controller
                 $correctOption = $question->options
                     ->firstWhere('is_correct', true);
 
+                $explanationData = json_decode(
+                    $question->explanation ?? '',
+                    true
+                );
+
+                $reasons = is_array($explanationData)
+                    ? ($explanationData['reasons'] ?? [])
+                    : [];
+
+                $summary = is_array($explanationData)
+                    ? ($explanationData['summary'] ?? '')
+                    : ($question->explanation ?? '');
+
                 return [
                     'number' => $index + 1,
                     'question' => $question->question_text,
                     'user_answer' => $chosenOption?->option_text ?? '',
                     'correct_answer' => $correctOption?->option_text ?? '',
                     'is_correct' => (bool) $answer->is_correct,
-                    'explanation' => $question->explanation ?? '',
+                    'explanation' => $summary,
                     'options' => $question->options
                         ->sortBy('option_label')
                         ->values()
-                        ->map(function ($option) use ($chosenOption) {
+                        ->map(function ($option) use ($chosenOption, $reasons) {
                             return [
                                 'label' => $option->option_label,
                                 'text' => $option->option_text,
                                 'is_correct' => (bool) $option->is_correct,
                                 'is_chosen' => $chosenOption &&
                                     $chosenOption->id === $option->id,
-                                'reason' => '',
+                                'reason' => $reasons[$option->option_label] ?? '',
                             ];
                         }),
                 ];

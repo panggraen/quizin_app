@@ -1,4 +1,3 @@
-
 import 'package:flutter/foundation.dart';
 import 'package:quizin_app/core/network/api_exception.dart';
 import 'package:quizin_app/services/auth_service.dart';
@@ -15,10 +14,7 @@ class AuthProvider extends ChangeNotifier {
 
   Future<bool> login(String email, String password) async {
     return _run(() async {
-      // Login utama melalui Laravel.
       final user = await _service.login(email, password);
-
-      // Sinkronkan pengguna ke MockBackend.
       _mockBackend.setCurrentUser(user);
     });
   }
@@ -29,7 +25,6 @@ class AuthProvider extends ChangeNotifier {
     required String password,
   }) {
     return _run(() async {
-      // Registrasi tidak otomatis membuat sesi login.
       await _service.register(
         name: name,
         email: email,
@@ -38,9 +33,34 @@ class AuthProvider extends ChangeNotifier {
     });
   }
 
+  // Memulihkan sesi login saat aplikasi dibuka atau di-refresh.
+  Future<bool> restoreSession() async {
+    loading = true;
+    error = null;
+    notifyListeners();
+
+    try {
+      final user = await _service.me();
+      _mockBackend.setCurrentUser(user);
+      return true;
+    } catch (_) {
+      // Jika sesi tidak dapat dipulihkan, arahkan ke login.
+      // Token lokal tidak dihapus agar gangguan jaringan
+      // sementara tidak langsung menghilangkan sesi.
+      await _mockBackend.logout();
+      return false;
+    } finally {
+      loading = false;
+      notifyListeners();
+    }
+  }
+
   Future<void> logout() async {
-    await _service.logout();
-    await _mockBackend.logout();
+    try {
+      await _service.logout();
+    } finally {
+      await _mockBackend.logout();
+    }
   }
 
   Future<bool> _run(Future<void> Function() action) async {

@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
@@ -43,9 +44,17 @@ class MaterialProgressController extends Controller
     {
         $materialData = $this->findPublishedMaterial($material);
         $userId = $request->user()->id;
-        $now = now();
 
-        $result = DB::transaction(function () use ($userId, $materialData, $now) {
+        // Gunakan zona waktu Asia/Jakarta untuk tanggal Daily Check-in.
+        $now = now('Asia/Jakarta');
+        $checkinDate = $now->toDateString();
+
+        $result = DB::transaction(function () use (
+            $userId,
+            $materialData,
+            $now,
+            $checkinDate
+        ) {
             UserStat::firstOrCreate(
                 ['user_id' => $userId],
                 [
@@ -70,6 +79,7 @@ class MaterialProgressController extends Controller
                     'already_completed' => true,
                     'xp_awarded' => 0,
                     'coins_awarded' => 0,
+                    'check_in_recorded' => false,
                 ];
             }
 
@@ -97,10 +107,21 @@ class MaterialProgressController extends Controller
             $stat->coin_balance += 5;
             $stat->save();
 
+            // Catat Daily Check-in hanya jika belum ada check-in hari ini.
+            // Unique index user_id + checkin_date mencegah duplikasi.
+            $checkInRecorded = DB::table('daily_checkins')
+                ->insertOrIgnore([
+                    'user_id' => $userId,
+                    'checkin_date' => $checkinDate,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]) === 1;
+
             return [
                 'already_completed' => false,
                 'xp_awarded' => 10,
                 'coins_awarded' => 5,
+                'check_in_recorded' => $checkInRecorded,
             ];
         });
 
@@ -125,6 +146,8 @@ class MaterialProgressController extends Controller
                 'total_xp' => $stat->total_xp,
                 'coin_balance' => $stat->coin_balance,
                 'level' => $stat->level,
+                'check_in_recorded' => $result['check_in_recorded'],
+                'check_in_date' => $checkinDate,
             ],
         ]);
     }

@@ -22,6 +22,7 @@ import 'package:quizin_app/services/api_content_service.dart';
 import 'package:quizin_app/services/material_service.dart';
 import 'package:quizin_app/services/api_profile_service.dart';
 import 'package:quizin_app/services/api_quiz_service.dart';
+import 'package:quizin_app/services/api_streak_service.dart';
 
 class QuizinApp extends StatelessWidget {
   const QuizinApp({super.key});
@@ -78,7 +79,9 @@ class QuizinApp extends StatelessWidget {
         ),
 
         ChangeNotifierProvider(
-          create: (_) => StreakProvider(),
+          create: (_) => StreakProvider(
+            ApiStreakService(),
+          ),
         ),
 
         ChangeNotifierProvider(
