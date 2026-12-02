@@ -12,6 +12,7 @@ class QuizModule extends Model
 
     protected $fillable = [
         'material_id',
+        'subject_id',
         'title',
         'description',
         'module_number',
@@ -31,6 +32,11 @@ class QuizModule extends Model
     public function material(): BelongsTo
     {
         return $this->belongsTo(Material::class, 'material_id');
+    }
+
+    public function subject(): BelongsTo
+    {
+        return $this->belongsTo(Subject::class, 'subject_id');
     }
 
     public function questions(): HasMany

@@ -352,41 +352,7 @@
 <body>
 <div class="layout">
 
-    <aside class="sidebar">
-        <div class="brand">
-            <strong>🎓 QUIZIN</strong>
-            <small>Admin Panel</small>
-        </div>
-
-        <a href="{{ route('admin.dashboard') }}"
-           class="nav-item">
-            ⌂ &nbsp; Dashboard
-        </a>
-
-        <a href="{{ route('admin.categories.index') }}"
-           class="nav-item active">
-            ▣ &nbsp; Kategori
-        </a>
-
-        <span class="nav-item disabled">▤ &nbsp; Bidang</span>
-        <span class="nav-item disabled">▦ &nbsp; Materi</span>
-        <span class="nav-item disabled">▧ &nbsp; Modul Kuis</span>
-        <span class="nav-item disabled">☷ &nbsp; Soal</span>
-        <span class="nav-item disabled">♙ &nbsp; Pengguna</span>
-        <span class="nav-item disabled">✦ &nbsp; Karakter</span>
-        <span class="nav-item disabled">★ &nbsp; Badge</span>
-        <span class="nav-item disabled">♛ &nbsp; Leaderboard</span>
-
-        <div class="sidebar-footer">
-            <form method="POST"
-                  action="{{ route('admin.logout') }}">
-                @csrf
-                <button class="logout" type="submit">
-                    ↪ Logout
-                </button>
-            </form>
-        </div>
-    </aside>
+    <x-admin.sidebar active="categories" />
 
     <div class="main">
 
@@ -428,7 +394,7 @@
 
                     <form method="POST"
                           action="{{ $editingCategory
-                              ? route('admin.categories.update', $editingCategory)
+                              ? route('admin.categories.update', $editingCategory->id)
                               : route('admin.categories.store') }}">
                         @csrf
                         @if ($editingCategory)
@@ -581,11 +547,11 @@
                                     <td>
                                         <div class="actions">
                                             <a class="button secondary"
-                                               href="{{ route('admin.categories.edit', $category) }}">
+                                                               href="{{ route('admin.categories.edit', $category->id) }}">
                                                 Edit
                                             </a>
                                             <form method="POST"
-                                                  action="{{ route('admin.categories.destroy', $category) }}"
+                                                                  action="{{ route('admin.categories.destroy', $category->id) }}"
                                                   onsubmit="return confirm('Yakin ingin menghapus kategori ini?')">
                                                 @csrf
                                                 @method('DELETE')

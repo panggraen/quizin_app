@@ -394,56 +394,7 @@
 <body>
 <div class="layout">
 
-    <aside class="sidebar">
-        <div class="brand">
-            <strong>🎓 QUIZIN</strong>
-            <small>Admin Panel</small>
-        </div>
-
-        <a class="nav-item active"
-           href="{{ route('admin.dashboard') }}">
-            <span class="nav-icon">⌂</span> Dashboard
-        </a>
-
-        <a class="nav-item"
-   href="{{ route('admin.categories.index') }}">
-    <span class="nav-icon">▣</span> Kategori
-</a>
-        <span class="nav-item disabled">
-            <span class="nav-icon">▤</span> Bidang
-        </span>
-        <span class="nav-item disabled">
-            <span class="nav-icon">▦</span> Materi
-        </span>
-        <span class="nav-item disabled">
-            <span class="nav-icon">▧</span> Modul Kuis
-        </span>
-        <span class="nav-item disabled">
-            <span class="nav-icon">☷</span> Soal
-        </span>
-        <span class="nav-item disabled">
-            <span class="nav-icon">♙</span> Pengguna
-        </span>
-        <span class="nav-item disabled">
-            <span class="nav-icon">✦</span> Karakter
-        </span>
-        <span class="nav-item disabled">
-            <span class="nav-icon">★</span> Badge
-        </span>
-        <span class="nav-item disabled">
-            <span class="nav-icon">♛</span> Leaderboard
-        </span>
-
-        <div class="sidebar-footer">
-            <form method="POST"
-                  action="{{ route('admin.logout') }}">
-                @csrf
-                <button type="submit" class="logout-side">
-                    ↪ Logout
-                </button>
-            </form>
-        </div>
-    </aside>
+    <x-admin.sidebar active="dashboard" />
 
     <div class="main">
         <header class="topbar">

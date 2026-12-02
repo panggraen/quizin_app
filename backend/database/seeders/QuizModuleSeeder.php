@@ -33,6 +33,7 @@ class QuizModuleSeeder extends Seeder
                 ],
                 [
                     'title' => 'Modul 1 - Pengenalan Sel',
+                    'subject_id' => $material->subject_id,
                     'description' => 'Kuis dasar mengenai struktur dan fungsi sel.',
                     'is_published' => true,
                     'published_at' => $now,

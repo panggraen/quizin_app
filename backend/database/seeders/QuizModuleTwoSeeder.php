@@ -22,6 +22,16 @@ class QuizModuleTwoSeeder extends Seeder
                 );
             }
 
+            $material = DB::table('materials')
+                ->where('id', $moduleOne->material_id)
+                ->first();
+
+            if (!$material) {
+                throw new RuntimeException(
+                    'Materi untuk Modul 1 Pengenalan Sel tidak ditemukan.'
+                );
+            }
+
             $now = now();
 
             // Membuat Modul 2 untuk materi yang sama.
@@ -32,6 +42,7 @@ class QuizModuleTwoSeeder extends Seeder
                 ],
                 [
                     'title' => 'Modul 2 - Struktur Sel',
+                    'subject_id' => $material->subject_id,
                     'description' => 'Latihan lanjutan mengenai struktur sel.',
                     'is_published' => true,
                     'published_at' => $now,
