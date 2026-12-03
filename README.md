@@ -32,10 +32,11 @@ The application uses **Flutter** to build the mobile interface and **Laravel** t
    used by another local project.
 4. Start Flutter with the API URL for the device:
 
-   - Android emulator: `flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000/api`
-   - Web or local desktop: `flutter run --dart-define=API_BASE_URL=http://127.0.0.1:8000/api`
-   - Physical phone: bind Laravel to `0.0.0.0` and use the computer's LAN IP.
+   - Android emulator: `flutter run` (uses `10.0.2.2` automatically)
+   - Web or local desktop: `flutter run` (uses `127.0.0.1` automatically)
+   - Physical phone: bind Laravel to `0.0.0.0` and run with
+     `--dart-define=API_BASE_URL=http://<LAN-IP-KOMPUTER>:8000/api`.
 
-The mobile app defaults to `http://127.0.0.1:8000/api`; set `API_BASE_URL` when
-the backend is not reachable at that address. Android debug builds allow local
-HTTP for development; production builds should use HTTPS.
+Set `API_BASE_URL` with `--dart-define` to override the platform default. The
+backend must be running before launching the app. Android debug builds allow
+local HTTP for development; production builds should use HTTPS.
