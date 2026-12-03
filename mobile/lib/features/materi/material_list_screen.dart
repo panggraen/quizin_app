@@ -27,7 +27,6 @@ class MaterialListScreen extends StatefulWidget {
 class _MaterialListScreenState extends State<MaterialListScreen> {
   static const Color _navy = Color(0xFF0B1F5B);
   static const Color _border = Color(0xFFC9D8F2);
-  static const Color _badge = Color(0xFFD6E6FF);
   static const Color _muted = Color(0xFF5B6784);
   static const Color _blue = Color(0xFF1F7BEF);
 
@@ -115,7 +114,10 @@ class _MaterialListScreenState extends State<MaterialListScreen> {
                     itemCount: shown.length,
                     separatorBuilder: (context, index) => const SizedBox(height: 8),
                     itemBuilder: (context, i) =>
-                        _tile(items[shown[i]], shown[i] + 1, _isMateri && shown[i] == currentIdx),
+                        _tile(
+                          items[shown[i]],
+                          shown[i] + 1,
+                        )
                   );
                 },
               ),
@@ -126,113 +128,142 @@ class _MaterialListScreenState extends State<MaterialListScreen> {
     );
   }
 
-  Widget _searchField() => TextField(
-        controller: _searchController,
-        onChanged: (value) => setState(() => _query = value.trim()),
-        style: TextStyle(fontSize: 14, color: _dark ? Colors.white : _navy),
-        decoration: InputDecoration(
-          hintText: 'Cari materi...',
-          hintStyle: const TextStyle(fontSize: 14, color: _muted),
-          prefixIcon: Icon(Icons.search_rounded, color: _dark ? Colors.white70 : _navy, size: 22),
-          filled: true,
-          fillColor: _dark ? AppColors.darkSurface : const Color(0xFFEEF3FF),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
-            borderSide: const BorderSide(color: _border, width: 1.5),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
-            borderSide: const BorderSide(color: _blue, width: 1.5),
-          ),
-        ),
-      );
 
-  Widget _filterButton() => PopupMenuButton<_MaterialFilter>(
-        tooltip: 'Filter',
-        initialValue: _filter,
-        onSelected: (f) => setState(() => _filter = f),
-        itemBuilder: (context) => const [
-          PopupMenuItem(value: _MaterialFilter.semua, child: Text('Semua')),
-          PopupMenuItem(value: _MaterialFilter.belum, child: Text('Belum dibaca')),
-          PopupMenuItem(value: _MaterialFilter.selesai, child: Text('Selesai')),
-        ],
-        child: Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            color: _filter == _MaterialFilter.semua ? const Color(0xFFBFDDFF) : _blue,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFF9CC8FF), width: 1.5),
-          ),
-          child: Icon(Icons.tune_rounded,
-              color: _filter == _MaterialFilter.semua ? _navy : Colors.white, size: 22),
-        ),
-      );
+Widget _searchField() => TextField(
+  controller: _searchController,
+  onChanged: (value) => setState(() => _query = value.trim()),
+  style: TextStyle(
+    fontSize: 14,
+    color: _dark ? Colors.white : _navy,
+  ),
+  decoration: InputDecoration(
+    hintText: 'Cari materi...',
+    hintStyle: const TextStyle(fontSize: 14, color: _muted),
+    prefixIcon: Icon(
+      Icons.search_rounded,
+      color: _dark ? Colors.white70 : _navy,
+      size: 22,
+    ),
+    filled: true,
+    fillColor: _dark ? AppColors.darkSurface : const Color(0xFFEEF3FF),
+    contentPadding: const EdgeInsets.symmetric(
+      horizontal: 14,
+      vertical: 10,
+    ),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(16),
+      borderSide: const BorderSide(color: _border, width: 1.5),
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(16),
+      borderSide: const BorderSide(color: _blue, width: 1.5),
+    ),
+  ),
+);
 
-  Widget _tile(MaterialModel m, int number, bool current) {
-    return Material(
-      color: current
-          ? (_dark ? const Color(0xFF223463) : const Color(0xFFE3EFFF))
-          : AppColors.surface(context),
+Widget _filterButton() => PopupMenuButton<_MaterialFilter>(
+  tooltip: 'Filter',
+  initialValue: _filter,
+  onSelected: (f) => setState(() => _filter = f),
+  itemBuilder: (context) => const [
+    PopupMenuItem(value: _MaterialFilter.semua, child: Text('Semua')),
+    PopupMenuItem(value: _MaterialFilter.belum, child: Text('Belum dibaca')),
+    PopupMenuItem(value: _MaterialFilter.selesai, child: Text('Selesai')),
+  ],
+  child: Container(
+    width: 42,
+    height: 42,
+    decoration: BoxDecoration(
+      color: _filter == _MaterialFilter.semua
+          ? const Color(0xFFBFDDFF)
+          : _blue,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: const Color(0xFF9CC8FF), width: 1.5),
+    ),
+    child: Icon(
+      Icons.tune_rounded,
+      color: _filter == _MaterialFilter.semua ? _navy : Colors.white,
+      size: 22,
+    ),
+  ),
+);
+
+Widget _tile(MaterialModel m, int number) {
+  return Material(
+    color: _dark ? AppColors.darkSurface : Colors.white,
+    borderRadius: BorderRadius.circular(14),
+    child: InkWell(
       borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: () => _open(m),
-        child: Ink(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: current ? const Color(0xFF7DB4FF) : _border, width: 1.5),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 38,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: _badge, borderRadius: BorderRadius.circular(10)),
-                child: Text('$number',
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: _navy)),
+      onTap: () => _open(m),
+      child: Ink(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: _border, width: 1.5),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(
+                color: _navy,
+                shape: BoxShape.circle,
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      m.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        color: _dark ? Colors.white : _navy,
-                      ),
-                    ),
-                    if (_isMateri) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        m.isCompleted ? 'Selesai' : 'Belum dibaca',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: m.isCompleted ? AppColors.green : (_dark ? Colors.white70 : _muted),
-                        ),
-                      ),
-                    ],
-                  ],
+              child: Text(
+                '$number',
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
                 ),
               ),
-              Icon(
-                m.isCompleted && _isMateri ? Icons.check_circle_rounded : Icons.chevron_right_rounded,
-                color: m.isCompleted && _isMateri ? AppColors.green : (_dark ? Colors.white70 : _navy),
-                size: 24,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    m.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: _dark ? Colors.white : _navy,
+                    ),
+                  ),
+                  if (_isMateri) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      m.isCompleted ? 'Selesai' : 'Belum dibaca',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: m.isCompleted
+                            ? AppColors.green
+                            : (_dark ? Colors.white70 : _muted),
+                      ),
+                    ),
+                  ],
+                ],
               ),
-            ],
-          ),
+            ),
+            Icon(
+              m.isCompleted && _isMateri
+                  ? Icons.check_circle_rounded
+                  : Icons.chevron_right_rounded,
+              color: m.isCompleted && _isMateri
+                  ? AppColors.green
+                  : (_dark ? Colors.white70 : _navy),
+              size: 24,
+            ),
+          ],
         ),
       ),
-    );
-  }
+    ),
+  );
 }
+}  
