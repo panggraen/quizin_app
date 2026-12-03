@@ -29,7 +29,6 @@ class SubjectListScreen extends StatefulWidget {
 class _SubjectListScreenState extends State<SubjectListScreen> {
   static const Color _navy = Color(0xFF0B1F5B);
   static const Color _border = Color(0xFFC9D8F2);
-  static const Color _badge = Color(0xFFD6E9FF);
   static const Color _muted = Color(0xFF4A5675);
   static const Color _blue = Color(0xFF1F7BEF);
 
@@ -117,21 +116,40 @@ class _SubjectListScreenState extends State<SubjectListScreen> {
   Widget _searchField() => TextField(
         controller: _searchController,
         onChanged: (value) => setState(() => _query = value.trim()),
-        style: TextStyle(fontSize: 14, color: _dark ? Colors.white : _navy),
+        style: const TextStyle(
+          fontSize: 14,
+          color: Colors.white,
+        ),
         decoration: InputDecoration(
           hintText: _isKuis ? 'Cari kuis...' : 'Cari materi...',
-          hintStyle: const TextStyle(fontSize: 14, color: _muted),
-          prefixIcon: Icon(Icons.search_rounded, color: _dark ? Colors.white70 : _navy, size: 22),
+          hintStyle: const TextStyle(
+            fontSize: 14,
+            color: Colors.white70,
+          ),
+          prefixIcon: const Icon(
+            Icons.search_rounded,
+            color: Colors.white,
+            size: 22,
+          ),
           filled: true,
-          fillColor: _dark ? AppColors.darkSurface : const Color(0xFFF1F5FF),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          fillColor: _navy,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 10,
+          ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
-            borderSide: const BorderSide(color: _border, width: 1.5),
+            borderSide: const BorderSide(
+              color: _navy,
+              width: 1.5,
+            ),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
-            borderSide: const BorderSide(color: _blue, width: 1.5),
+            borderSide: const BorderSide(
+              color: _blue,
+              width: 2,
+            ),
           ),
         ),
       );
@@ -159,68 +177,85 @@ class _SubjectListScreenState extends State<SubjectListScreen> {
       );
 
   Widget _subjectTile(SubjectModel s, int number, bool current) {
-    final done = _isDone(s);
-    return Material(
-      color: current
-          ? (_dark ? const Color(0xFF223463) : const Color(0xFFEAF3FF))
-          : AppColors.surface(context),
+  final done = _isDone(s);
+
+  return Material(
+    color: current
+        ? (_dark ? const Color(0xFF223463) : const Color(0xFFEAF3FF))
+        : AppColors.surface(context),
+    borderRadius: BorderRadius.circular(14),
+    child: InkWell(
       borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: () => pushScreen(
-          context,
-          _isKuis
-              ? ModuleListScreen(subject: s)
-              : MaterialListScreen(subject: s, mode: widget.mode),
-        ),
-        child: Ink(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: current ? const Color(0xFF8FC0FF) : _border, width: 1.5),
+      onTap: () => pushScreen(
+        context,
+        _isKuis
+            ? ModuleListScreen(subject: s)
+            : MaterialListScreen(subject: s, mode: widget.mode),
+      ),
+      child: Ink(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: current ? const Color(0xFF8FC0FF) : _border,
+            width: 1.5,
           ),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 38,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: _badge, borderRadius: BorderRadius.circular(10)),
-                child: Text('$number',
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: _navy)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(
+                color: _navy,
+                shape: BoxShape.circle,
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      s.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        color: _dark ? Colors.white : _navy,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      _isKuis ? 'Lihat modul kuis' : '${s.materialsTotal} materi',
-                      style: TextStyle(fontSize: 12, color: _dark ? Colors.white70 : _muted),
-                    ),
-                  ],
+              child: Text(
+                '$number',
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
                 ),
               ),
-              Icon(
-                done ? Icons.check_circle_rounded : Icons.chevron_right_rounded,
-                color: done ? AppColors.green : (_dark ? Colors.white70 : _navy),
-                size: done ? 22 : 24,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    s.name,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: _dark ? Colors.white : _navy,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    _isKuis ? 'Lihat modul kuis' : '${s.materialsTotal} materi',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: _dark ? Colors.white70 : _muted,
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+            Icon(
+              done ? Icons.check_circle_rounded : Icons.chevron_right_rounded,
+              color: done
+                  ? AppColors.green
+                  : (_dark ? Colors.white70 : _navy),
+              size: done ? 22 : 24,
+            ),
+          ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 }

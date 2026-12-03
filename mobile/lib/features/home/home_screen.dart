@@ -205,7 +205,7 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1320),
+          constraints: const BoxConstraints(maxWidth: 1500),
           child: ListView(
             padding: EdgeInsets.zero,
             children: [
@@ -219,19 +219,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
                   return LayoutBuilder(
                     builder: (context, constraints) {
-                      final wide = constraints.maxWidth >= 850;
 
                       return Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          wide ? 28 : 16,
-                          20,
-                          wide ? 28 : 16,
-                          32,
-                        ),
+                        padding: const EdgeInsets.fromLTRB(22, 20, 22, 32),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            // STREAK: baris pertama
                             Consumer<StreakProvider>(
                               builder: (context, streak, child) {
                                 return DailyStreakCard(
@@ -242,20 +235,11 @@ class _HomeScreenState extends State<HomeScreen> {
                                 );
                               },
                             ),
-
                             const SizedBox(height: 18),
-
-                            // MULAI KUIS: tepat di bawah streak
                             _playBanner(),
-
                             const SizedBox(height: 20),
-
-                            // SHORTCUT MENU
                             _shortcuts(),
-
                             const SizedBox(height: 22),
-
-                            // MATERI DAN AKTIVITAS - SELALU ATAS BAWAH
                             _materiCard(textScale),
                             const SizedBox(height: 20),
                             _recentCard(items, loading),
