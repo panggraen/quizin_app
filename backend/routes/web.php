@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\BadgeController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CharacterController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\LeaderboardController;
 use App\Http\Controllers\Admin\MaterialController;
 use App\Http\Controllers\Admin\QuestionController;
 use App\Http\Controllers\Admin\QuizModuleController;
@@ -37,6 +38,18 @@ Route::prefix('admin')
         Route::get('/dashboard', [
             DashboardController::class, 'index',
         ])->name('dashboard');
+
+        Route::get('/leaderboard', [
+            LeaderboardController::class, 'index',
+        ])->name('leaderboard.index');
+
+        Route::get('/leaderboard/{user}', [
+            LeaderboardController::class, 'show',
+        ])->whereNumber('user')->name('leaderboard.show');
+
+        Route::patch('/leaderboard/{user}/visibility', [
+            LeaderboardController::class, 'toggleVisibility',
+        ])->whereNumber('user')->name('leaderboard.visibility');
 
         // Logout Admin
         Route::post('/logout', [

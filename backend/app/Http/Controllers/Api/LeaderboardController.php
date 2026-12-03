@@ -17,7 +17,7 @@ class LeaderboardController extends Controller
             ->where('user_id', $user->id)
             ->first();
 
-        if (!$myStats) {
+        if (! $myStats) {
             return response()->json([
                 'message' => 'Statistik pengguna tidak ditemukan.',
             ], 409);
@@ -26,6 +26,7 @@ class LeaderboardController extends Controller
         // Ambil 10 pengguna dengan total XP tertinggi.
         $topUsers = DB::table('user_stats as stats')
             ->join('users', 'users.id', '=', 'stats.user_id')
+            ->where('users.leaderboard_visible', true)
             ->select(
                 'stats.user_id',
                 'users.name',
@@ -65,11 +66,22 @@ class LeaderboardController extends Controller
         );
 
         // Posisi pengguna sendiri, meskipun tidak masuk 10 besar.
-        $myRank = DB::table('user_stats')
-            ->where('total_xp', '>', $myStats->total_xp)
-            ->count() + 1;
+        $isVisible = (bool) DB::table('users')
+            ->where('id', $user->id)
+            ->value('leaderboard_visible');
 
-        $totalUsers = DB::table('user_stats')->count();
+        $myRank = $isVisible
+            ? DB::table('user_stats as stats')
+                ->join('users', 'users.id', '=', 'stats.user_id')
+                ->where('users.leaderboard_visible', true)
+                ->where('stats.total_xp', '>', $myStats->total_xp)
+                ->count() + 1
+            : null;
+
+        $totalUsers = DB::table('user_stats as stats')
+            ->join('users', 'users.id', '=', 'stats.user_id')
+            ->where('users.leaderboard_visible', true)
+            ->count();
 
         return response()->json([
             'message' => 'Leaderboard berhasil diambil.',
@@ -81,6 +93,7 @@ class LeaderboardController extends Controller
                     'name' => $user->name,
                     'total_xp' => (int) $myStats->total_xp,
                     'level' => (int) $myStats->level,
+                    'is_visible' => $isVisible,
                 ],
                 'leaderboard' => $leaderboard,
             ],

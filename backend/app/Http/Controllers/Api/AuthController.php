@@ -83,11 +83,17 @@ class AuthController extends Controller
 
         $user = User::where('email', $data['email'])->first();
 
-        if (!$user || !Hash::check($data['password'], $user->password)) {
+        if (! $user || ! Hash::check($data['password'], $user->password)) {
             throw ValidationException::withMessages([
                 'email' => ['Email atau password salah.'],
             ]);
         }
+
+        $user->stats()->firstOrCreate([], [
+            'total_xp' => 0,
+            'level' => 1,
+            'coin_balance' => 0,
+        ]);
 
         $token = $user->createToken(
             'quizin-mobile',

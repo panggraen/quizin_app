@@ -42,9 +42,10 @@
        href="{{ route('admin.badges.index') }}">
         <span class="nav-icon">★</span> Badge
     </a>
-    <span class="nav-item disabled">
+    <a class="nav-item {{ $active === 'leaderboard' ? 'active' : '' }}"
+       href="{{ route('admin.leaderboard.index') }}">
         <span class="nav-icon">♛</span> Leaderboard
-    </span>
+    </a>
 
     <div class="sidebar-footer">
         <form method="POST" action="{{ route('admin.logout') }}">
