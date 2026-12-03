@@ -11,13 +11,19 @@ class QuizModuleTwoSeeder extends Seeder
     public function run(): void
     {
         DB::transaction(function () {
-            $materialId = DB::table('materials')
+            $material = DB::table('materials')
                 ->where('slug', 'pengenalan-sel')
-                ->value('id');
+                ->first();
+
+            if (!$material) {
+                throw new RuntimeException(
+                    'Materi Pengenalan Sel tidak ditemukan.'
+                );
+            }
 
             $moduleOne = DB::table('quiz_modules')
                 ->where('module_number', 1)
-                ->where('material_id', $materialId)
+                ->where('material_id', $material->id)
                 ->first();
 
             if (!$moduleOne) {
@@ -36,6 +42,7 @@ class QuizModuleTwoSeeder extends Seeder
                 ],
                 [
                     'title' => 'Modul 2 - Struktur Sel',
+                    'subject_id' => $material->subject_id,
                     'description' => 'Latihan lanjutan mengenai struktur sel.',
                     'is_published' => true,
                     'published_at' => $now,

@@ -6,172 +6,136 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use stdClass;
 
 class SubjectController extends Controller
 {
-    /*
-    |--------------------------------------------------------------------------
-    | 1. Menampilkan Daftar Bidang
-    |--------------------------------------------------------------------------
-    */
-    public function index(Request $request): View
+    public function index(): View
     {
-        // Daftar kategori untuk filter
-        $categories = DB::table('categories')
-            ->orderBy('sort_order')
-            ->orderBy('id')
-            ->get();
-
-        // Ambil bidang dan nama kategori induknya
-        $query = DB::table('subjects as s')
-            ->join('categories as c', 's.category_id', '=', 'c.id')
-            ->select(
-                's.id',
-                's.category_id',
-                's.name',
-                's.slug',
-                's.description',
-                's.is_active',
-                's.sort_order',
-                'c.name as category_name'
-            );
-
-        // Filter berdasarkan kategori
-        $selectedCategory = $request->query('category_id');
-
-        if (
-            $selectedCategory !== null &&
-            $selectedCategory !== ''
-        ) {
-            $query->where('s.category_id', $selectedCategory);
-        }
-
-        $subjects = $query
-            ->orderBy('c.sort_order')
-            ->orderBy('s.sort_order')
-            ->orderBy('s.id')
-            ->get();
-
-        return view('admin.subjects.index', [
-            'subjects' => $subjects,
-            'categories' => $categories,
-            'selectedCategory' => $selectedCategory,
-        ]);
+        return $this->subjectPage();
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | 2. Menampilkan Form Tambah Bidang
-    |--------------------------------------------------------------------------
-    */
     public function create(): View
     {
-        $categories = DB::table('categories')
-            ->orderBy('sort_order')
-            ->orderBy('id')
-            ->get();
-
-        return view('admin.subjects.create', [
-            'categories' => $categories,
-        ]);
+        return $this->subjectPage(true);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | 3. Menyimpan Bidang Baru
-    |--------------------------------------------------------------------------
-    */
     public function store(Request $request): RedirectResponse
     {
-        // Validasi data yang dikirimkan dari form
-        $data = $request->validate([
+        $subject = $this->validatedData($request);
+        $subject['created_at'] = now();
+        $subject['updated_at'] = now();
+
+        DB::table('subjects')->insert($subject);
+
+        return redirect()
+            ->route('admin.subjects.index')
+            ->with('success', 'Bidang berhasil ditambahkan.');
+    }
+
+    public function edit(int $subject): View
+    {
+        $editingSubject = DB::table('subjects')
+            ->where('id', $subject)
+            ->firstOrFail();
+
+        return $this->subjectPage(true, $editingSubject);
+    }
+
+    public function update(Request $request, int $subject): RedirectResponse
+    {
+        $data = $this->validatedData($request, $subject);
+        $data['updated_at'] = now();
+
+        DB::table('subjects')
+            ->where('id', $subject)
+            ->update($data);
+
+        return redirect()
+            ->route('admin.subjects.index')
+            ->with('success', 'Bidang berhasil diperbarui.');
+    }
+
+    public function destroy(int $subject): RedirectResponse
+    {
+        DB::table('subjects')->where('id', $subject)->firstOrFail();
+
+        if (DB::table('materials')->where('subject_id', $subject)->exists()) {
+            return redirect()
+                ->route('admin.subjects.index')
+                ->with(
+                    'error',
+                    'Bidang tidak dapat dihapus karena masih memiliki materi.'
+                );
+        }
+
+        DB::table('subjects')->where('id', $subject)->delete();
+
+        return redirect()
+            ->route('admin.subjects.index')
+            ->with('success', 'Bidang berhasil dihapus.');
+    }
+
+    private function subjectPage(
+        bool $showForm = false,
+        ?stdClass $editingSubject = null
+    ): View {
+        $subjects = DB::table('subjects')
+            ->join('categories', 'categories.id', '=', 'subjects.category_id')
+            ->select('subjects.*', 'categories.name as category_name')
+            ->orderBy('categories.sort_order')
+            ->orderBy('subjects.sort_order')
+            ->orderBy('subjects.id')
+            ->get();
+
+        $materialCounts = DB::table('materials')
+            ->select('subject_id')
+            ->selectRaw('COUNT(*) as total')
+            ->groupBy('subject_id')
+            ->pluck('total', 'subject_id');
+
+        foreach ($subjects as $subject) {
+            $subject->materials_count = (int) (
+                $materialCounts[$subject->id] ?? 0
+            );
+        }
+
+        $categories = DB::table('categories')
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        return view('admin.subjects.index', compact(
+            'subjects',
+            'categories',
+            'showForm',
+            'editingSubject'
+        ));
+    }
+
+    private function validatedData(Request $request, ?int $subjectId = null): array
+    {
+        $categoryId = $request->input('category_id');
+        $slugRule = Rule::unique('subjects', 'slug')
+            ->where('category_id', $categoryId);
+
+        if ($subjectId !== null) {
+            $slugRule->ignore($subjectId);
+        }
+
+        return $request->validate([
             'category_id' => [
                 'required',
                 'integer',
                 Rule::exists('categories', 'id'),
             ],
-
-            'name' => [
-                'required',
-                'string',
-                'max:100',
-            ],
-
-            'slug' => [
-                'nullable',
-                'string',
-                'max:120',
-                'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
-                Rule::unique('subjects', 'slug')
-                    ->where('category_id', $request->input('category_id')),
-            ],
-
-            'description' => [
-                'nullable',
-                'string',
-            ],
-
-            'sort_order' => [
-                'required',
-                'integer',
-                'min:0',
-            ],
-
-            'is_active' => [
-                'required',
-                'boolean',
-            ],
+            'name' => ['required', 'string', 'max:100'],
+            'slug' => ['required', 'string', 'max:120', 'alpha_dash', $slugRule],
+            'description' => ['nullable', 'string'],
+            'is_active' => ['required', 'boolean'],
+            'sort_order' => ['required', 'integer', 'min:0'],
         ]);
-
-        // Jika slug kosong, buat otomatis dari nama bidang
-        $slug = !empty($data['slug'])
-            ? $data['slug']
-            : Str::slug($data['name']);
-
-        // Pastikan format slug valid
-        if (
-            $slug === '' ||
-            strlen($slug) > 120 ||
-            !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug)
-        ) {
-            return back()
-                ->withErrors([
-                    'slug' => 'Slug tidak valid. Gunakan huruf kecil, angka, dan tanda hubung.',
-                ])
-                ->withInput();
-        }
-
-        // Slug harus unik dalam kategori yang sama
-        $slugExists = DB::table('subjects')
-            ->where('category_id', $data['category_id'])
-            ->where('slug', $slug)
-            ->exists();
-
-        if ($slugExists) {
-            return back()
-                ->withErrors([
-                    'slug' => 'Slug sudah digunakan oleh bidang lain dalam kategori ini.',
-                ])
-                ->withInput();
-        }
-
-        // Simpan bidang baru ke database
-        DB::table('subjects')->insert([
-            'category_id' => $data['category_id'],
-            'name' => $data['name'],
-            'slug' => $slug,
-            'description' => $data['description'] ?? null,
-            'sort_order' => $data['sort_order'],
-            'is_active' => $data['is_active'],
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        return redirect()
-            ->route('admin.subjects.index')
-            ->with('success', 'Bidang berhasil ditambahkan.');
     }
 }
