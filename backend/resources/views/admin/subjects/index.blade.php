@@ -290,6 +290,7 @@
             .actions { flex-direction: column; align-items: stretch; }
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/admin-layout.css') }}">
 </head>
 
 <body>

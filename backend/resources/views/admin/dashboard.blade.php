@@ -389,6 +389,7 @@
             .hero h1 { font-size: 20px; }
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/admin-layout.css') }}">
 </head>
 
 <body>

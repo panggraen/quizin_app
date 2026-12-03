@@ -1,12 +1,11 @@
-
 <?php
 
+use App\Http\Middleware\EnsureAdmin;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
-use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Request;
-use App\Http\Middleware\EnsureAdmin;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -16,20 +15,21 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Tidak mengarahkan pengguna API ke halaman login web
+        // Rute API mengembalikan 401 JSON, sedangkan rute web diarahkan ke login admin
         $middleware->redirectGuestsTo(function (Request $request) {
-            return null;
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return null;
+            }
+
+            return '/admin/login';
         });
 
-        // Menambahkan middleware EnsureAdmin untuk rute API
+        // Alias middleware admin
         $middleware->alias([
             'admin' => EnsureAdmin::class,
         ]);
-        $middleware->redirectGuestsTo('/admin/login');
-
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-
         // Semua error API dikembalikan dalam format JSON
         $exceptions->shouldRenderJsonWhen(function (Request $request, $e) {
             return $request->is('api/*') || $request->expectsJson();
