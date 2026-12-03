@@ -60,9 +60,27 @@ class QuizApiIntegrationTest extends TestCase
             ->assertJsonPath('data.correct_answers', 5)
             ->assertJsonPath('data.score', 100);
 
-        $this->getJson("/api/quiz-attempts/$attemptId/review")
+        $review = $this->getJson("/api/quiz-attempts/$attemptId/review")
             ->assertOk()
             ->assertJsonPath('data.questions.0.correct_option.text', 'Unit terkecil penyusun makhluk hidup');
+
+        $firstQuestion = $review->json('data.questions.0');
+        $options = $firstQuestion['options'];
+        $chosenOptions = array_values(array_filter(
+            $options,
+            fn ($option) => $option['is_chosen']
+        ));
+
+        $this->assertCount(4, $options);
+        $this->assertCount(
+            1,
+            array_filter($options, fn ($option) => $option['is_correct'])
+        );
+        $this->assertCount(1, $chosenOptions);
+        $this->assertSame(
+            (int) $firstQuestion['selected_option']['id'],
+            $chosenOptions[0]['id']
+        );
 
         $this->getJson('/api/progress')
             ->assertOk()

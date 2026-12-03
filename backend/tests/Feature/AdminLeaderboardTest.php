@@ -121,6 +121,39 @@ class AdminLeaderboardTest extends TestCase
         ]);
     }
 
+    public function test_admin_created_user_has_stats_and_can_be_deleted_before_progress(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin, 'web')
+            ->post(route('admin.users.store'), [
+                'name' => 'Admin-created user',
+                'email' => 'new-user@example.test',
+                'password' => 'password123',
+                'password_confirmation' => 'password123',
+                'role' => 'user',
+                'email_verified' => true,
+            ])
+            ->assertRedirect(route('admin.users.index'));
+
+        $userId = (int) DB::table('users')
+            ->where('email', 'new-user@example.test')
+            ->value('id');
+
+        $this->assertDatabaseHas('user_stats', [
+            'user_id' => $userId,
+            'total_xp' => 0,
+            'level' => 1,
+            'coin_balance' => 0,
+        ]);
+
+        $this->delete(route('admin.users.destroy', $userId))
+            ->assertRedirect(route('admin.users.index'));
+
+        $this->assertDatabaseMissing('users', ['id' => $userId]);
+        $this->assertDatabaseMissing('user_stats', ['user_id' => $userId]);
+    }
+
     public function test_non_admin_cannot_open_admin_leaderboard(): void
     {
         $user = User::factory()->create(['role' => 'user']);

@@ -176,6 +176,16 @@ class ApiQuizService implements QuizService {
         correctAnswer: correct?['text']?.toString() ?? '',
         isCorrect: row['is_correct'] == true,
         explanation: row['explanation']?.toString() ?? '',
+        options: (row['options'] as List<dynamic>? ?? []).map((item) {
+          final option = Map<String, dynamic>.from(item as Map);
+          return ReviewOptionModel(
+            label: option['label']?.toString() ?? '',
+            text: option['text']?.toString() ?? '',
+            isCorrect: option['is_correct'] == true,
+            isChosen: option['is_chosen'] == true,
+            reason: option['reason']?.toString() ?? '',
+          );
+        }).toList(),
       );
     }).toList();
   }

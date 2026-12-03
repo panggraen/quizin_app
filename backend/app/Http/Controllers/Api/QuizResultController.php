@@ -30,7 +30,7 @@ class QuizResultController extends Controller
             $request->user()->id
         );
 
-        if (!$session) {
+        if (! $session) {
             return response()->json([
                 'message' => 'Sesi kuis tidak ditemukan.',
             ], 404);
@@ -64,8 +64,7 @@ class QuizResultController extends Controller
                 'score' => (int) $session->score,
                 'correct_answers' => (int) $session->correct_answers,
                 'total_questions' => (int) $session->total_questions,
-                'incorrect_answers' =>
-                    (int) $session->total_questions
+                'incorrect_answers' => (int) $session->total_questions
                     - (int) $session->correct_answers,
                 'completed_at' => $session->completed_at,
                 'is_first_completion' => (bool) $isFirstCompletion,
@@ -89,7 +88,7 @@ class QuizResultController extends Controller
             $request->user()->id
         );
 
-        if (!$session) {
+        if (! $session) {
             return response()->json([
                 'message' => 'Sesi kuis tidak ditemukan.',
             ], 404);
@@ -125,14 +124,15 @@ class QuizResultController extends Controller
             ->orderBy('q.id')
             ->get();
 
-        $correctOptions = DB::table('question_options')
+        $optionsByQuestion = DB::table('question_options')
             ->whereIn('question_id', $answers->pluck('question_id'))
-            ->where('is_correct', true)
+            ->orderBy('option_label')
             ->get()
-            ->keyBy('question_id');
+            ->groupBy('question_id');
 
-        $review = $answers->map(function ($answer) use ($correctOptions) {
-            $correct = $correctOptions->get($answer->question_id);
+        $review = $answers->map(function ($answer) use ($optionsByQuestion) {
+            $options = $optionsByQuestion->get($answer->question_id, collect());
+            $correct = $options->firstWhere('is_correct', true);
 
             return [
                 'question_id' => $answer->question_id,
@@ -149,6 +149,15 @@ class QuizResultController extends Controller
                     'label' => $correct->option_label,
                     'text' => $correct->option_text,
                 ] : null,
+                'options' => $options->map(function ($option) use ($answer) {
+                    return [
+                        'id' => (int) $option->id,
+                        'label' => $option->option_label,
+                        'text' => $option->option_text,
+                        'is_correct' => (bool) $option->is_correct,
+                        'is_chosen' => (int) $option->id === (int) $answer->selected_option_id,
+                    ];
+                })->values(),
                 'explanation' => $answer->explanation,
             ];
         });

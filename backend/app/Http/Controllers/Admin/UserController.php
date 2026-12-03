@@ -17,7 +17,6 @@ class UserController extends Controller
         'quiz_attempts',
         'user_module_progress',
         'user_material_progress',
-        'user_stats',
         'user_characters',
         'coin_transactions',
         'user_daily_checkins',
@@ -45,7 +44,19 @@ class UserController extends Controller
         $data['created_at'] = now();
         $data['updated_at'] = now();
 
-        DB::table('users')->insert($data);
+        DB::transaction(function () use ($data) {
+            $userId = DB::table('users')->insertGetId($data);
+            $now = now();
+
+            DB::table('user_stats')->insert([
+                'user_id' => $userId,
+                'total_xp' => 0,
+                'level' => 1,
+                'coin_balance' => 0,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        });
 
         return redirect()
             ->route('admin.users.index')
@@ -119,7 +130,29 @@ class UserController extends Controller
             }
         }
 
-        DB::table('users')->where('id', $user)->delete();
+        $stats = DB::table('user_stats')->where('user_id', $user)->first();
+
+        if (
+            $stats &&
+            (
+                (int) $stats->total_xp !== 0 ||
+                (int) $stats->level !== 1 ||
+                (int) $stats->coin_balance !== 0 ||
+                $stats->active_character_id !== null
+            )
+        ) {
+            return redirect()
+                ->route('admin.users.index')
+                ->with(
+                    'error',
+                    'Pengguna tidak dapat dihapus karena sudah memiliki statistik progres.'
+                );
+        }
+
+        DB::transaction(function () use ($user) {
+            DB::table('user_stats')->where('user_id', $user)->delete();
+            DB::table('users')->where('id', $user)->delete();
+        });
 
         return redirect()
             ->route('admin.users.index')

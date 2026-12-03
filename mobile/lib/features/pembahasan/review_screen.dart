@@ -25,7 +25,8 @@ class _ReviewScreenState extends State<ReviewScreen> {
     _load();
   }
 
-  void _load() => _future = context.read<QuizProvider>().review(widget.attemptId);
+  void _load() =>
+      _future = context.read<QuizProvider>().review(widget.attemptId);
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +43,9 @@ class _ReviewScreenState extends State<ReviewScreen> {
             itemCount: items.length + 1,
             separatorBuilder: (context, index) => const SizedBox(height: 14),
             itemBuilder: (context, i) {
-              if (i == 0) return _Summary(correct: correct, total: items.length);
+              if (i == 0) {
+                return _Summary(correct: correct, total: items.length);
+              }
               return _ReviewCard(item: items[i - 1]);
             },
           );
@@ -75,7 +78,9 @@ class _Summary extends StatelessWidget {
           Expanded(
             child: Text('$correct dari $total soal benar',
                 style: TextStyle(
-                    fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.text(context))),
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.text(context))),
           ),
         ],
       ),
@@ -106,7 +111,8 @@ class _ReviewCard extends StatelessWidget {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: accent.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(20),
@@ -114,10 +120,14 @@ class _ReviewCard extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(item.isCorrect ? Icons.check_circle : Icons.cancel, color: accent, size: 16),
+                    Icon(item.isCorrect ? Icons.check_circle : Icons.cancel,
+                        color: accent, size: 16),
                     const SizedBox(width: 4),
                     Text(item.isCorrect ? 'Benar' : 'Salah',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: accent)),
+                        style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: accent)),
                   ],
                 ),
               ),
@@ -128,13 +138,17 @@ class _ReviewCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(item.question,
-              style: TextStyle(fontSize: 15, height: 1.4, fontWeight: FontWeight.w700, color: text)),
+              style: TextStyle(
+                  fontSize: 15,
+                  height: 1.4,
+                  fontWeight: FontWeight.w700,
+                  color: text)),
           const SizedBox(height: 12),
           if (item.options.isEmpty)
             _plainAnswers(context)
           else
             for (final o in item.options) _OptionReview(option: o),
-          if (item.explanation.isNotEmpty && item.options.isEmpty) ...[
+          if (item.explanation.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text('Penjelasan: ${item.explanation}',
                 style: TextStyle(fontSize: 13, height: 1.5, color: text)),
@@ -150,7 +164,8 @@ class _ReviewCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Jawabanmu: ${item.userAnswer}', style: TextStyle(fontSize: 13, color: accent)),
+        Text('Jawabanmu: ${item.userAnswer}',
+            style: TextStyle(fontSize: 13, color: accent)),
         if (!item.isCorrect)
           Text('Jawaban benar: ${item.correctAnswer}',
               style: const TextStyle(fontSize: 13, color: AppColors.green)),
@@ -170,7 +185,9 @@ class _OptionReview extends StatelessWidget {
   Widget build(BuildContext context) {
     final wrongChosen = option.isChosen && !option.isCorrect;
     final highlight = option.isCorrect || wrongChosen;
-    final color = option.isCorrect ? AppColors.green : (wrongChosen ? AppColors.red : AppColors.muted);
+    final color = option.isCorrect
+        ? AppColors.green
+        : (wrongChosen ? AppColors.red : AppColors.muted);
     final text = AppColors.text(context);
 
     String? tag;
@@ -189,7 +206,9 @@ class _OptionReview extends StatelessWidget {
         decoration: BoxDecoration(
           color: highlight ? color.withValues(alpha: 0.10) : Colors.transparent,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: highlight ? color : Colors.black12, width: highlight ? 1.4 : 1),
+          border: Border.all(
+              color: highlight ? color : Colors.black12,
+              width: highlight ? 1.4 : 1),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -207,16 +226,22 @@ class _OptionReview extends StatelessWidget {
                   child: Text(option.text,
                       style: TextStyle(
                           fontSize: 14,
-                          fontWeight: highlight ? FontWeight.w700 : FontWeight.w500,
+                          fontWeight:
+                              highlight ? FontWeight.w700 : FontWeight.w500,
                           color: text)),
                 ),
-                if (option.isCorrect) const Icon(Icons.check_circle, color: AppColors.green, size: 18),
-                if (wrongChosen) const Icon(Icons.cancel, color: AppColors.red, size: 18),
+                if (option.isCorrect)
+                  const Icon(Icons.check_circle,
+                      color: AppColors.green, size: 18),
+                if (wrongChosen)
+                  const Icon(Icons.cancel, color: AppColors.red, size: 18),
               ],
             ),
             if (tag != null) ...[
               const SizedBox(height: 2),
-              Text(tag, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color)),
+              Text(tag,
+                  style: TextStyle(
+                      fontSize: 11, fontWeight: FontWeight.w700, color: color)),
             ],
             if (option.reason.isNotEmpty) ...[
               const SizedBox(height: 6),
