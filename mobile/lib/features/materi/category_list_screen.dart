@@ -123,7 +123,8 @@ class _CategoryListScreenState extends State<CategoryListScreen> {
           prefixIcon: Icon(Icons.search_rounded, color: _dark ? Colors.white70 : _navy, size: 22),
           filled: true,
           fillColor: _dark ? AppColors.darkSurface : const Color(0xFFEEF3FF),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 14, vertical: 17),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
             borderSide: const BorderSide(color: _border, width: 1.5),
@@ -142,9 +143,9 @@ class _CategoryListScreenState extends State<CategoryListScreen> {
       itemCount: categories.length,
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
-        mainAxisSpacing: 10,
-        crossAxisSpacing: 10,
-        mainAxisExtent: 166,
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
+        mainAxisExtent: 204,
       ),
       itemBuilder: (context, i) {
         final c = categories[i];
@@ -176,7 +177,9 @@ class _CategoryListScreenState extends State<CategoryListScreen> {
                     ),
                   ),
                   Text(
-                    '${c.materialsTotal} materi',
+                    _isMateri
+                        ? '${c.materialsTotal} materi'
+                        : '${c.quizzesTotal} kuis',
                     style: TextStyle(
                         fontSize: 12, fontWeight: FontWeight.w600, color: _dark ? Colors.white70 : _muted),
                   ),

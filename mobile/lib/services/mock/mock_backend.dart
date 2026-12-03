@@ -597,6 +597,9 @@ class MockBackend
         name: c.name,
         materialsDone: mats.where((m) => u.materialsDone.contains(m.id)).length,
         materialsTotal: mats.length,
+        quizzesTotal: _subjects
+            .where((s) => s.categoryId == c.id)
+            .fold(0, (total, s) => total + _moduleCount(s.id)),
       );
     }).toList();
   }
