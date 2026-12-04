@@ -26,97 +26,82 @@ class QuizResultScreen extends StatelessWidget {
       );
     }
 
-    final dark = AppColors.isDark(context);
-
     return ScreenScaffold(
       title: 'Hasil Kuis',
       child: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
-          // Jarak gambar dari header
-          const SizedBox(height: 20),
-
-          // Gambar trophy
+          const SizedBox(height: 12),
           Image.asset(
             'assets/completed.png',
-            height: 250,
+            height: 190,
             fit: BoxFit.contain,
           ),
-
-          const SizedBox(height: 8),
-
-          // Card skor
+          const SizedBox(height: 12),
           Container(
-            padding: const EdgeInsets.symmetric(vertical: 14),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
             decoration: BoxDecoration(
-              color: dark
-                  ? const Color(0xFF223463)
-                  : const Color(0xFFE6EFFD),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [AppColors.headerTop, AppColors.navy],
+              ),
               borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: AppColors.line),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x1A0B1F5B),
+                  blurRadius: 16,
+                  offset: Offset(0, 6),
+                ),
+              ],
             ),
             child: Column(
               children: [
-                const Text(
-                  'Skor Kamu',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.muted,
-                  ),
-                ),
-
                 Text(
-                  '${r.correctCount} / ${r.totalQuestions}',
+                  r.scorePercent >= 80
+                      ? 'Luar biasa!'
+                      : r.scorePercent >= 60
+                          ? 'Bagus, terus tingkatkan!'
+                          : 'Terus berlatih!',
                   style: TextStyle(
-                    fontSize: 34,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.accent(context),
+                    color: Colors.white.withValues(alpha: 0.88),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 5,
+                const SizedBox(height: 6),
+                Text(
+                  '${r.scorePercent}%',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 44,
+                    height: 1.1,
+                    fontWeight: FontWeight.w800,
                   ),
-                  decoration: BoxDecoration(
-                    color: dark
-                        ? const Color(0xFF2F4A8A)
-                        : const Color(0xFFD3E3FB),
-                    borderRadius: BorderRadius.circular(16),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '${r.correctCount} dari ${r.totalQuestions} jawaban benar',
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.88),
+                    fontSize: 13,
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.check_circle_rounded,
-                        size: 18,
-                        color: AppColors.primary,
-                      ),
-
-                      const SizedBox(width: 6),
-
-                      Text(
-                        '${r.scorePercent}% jawaban benar',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: dark
-                              ? Colors.white
-                              : AppColors.primary,
-                        ),
-                      ),
-                    ],
+                ),
+                const SizedBox(height: 16),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: LinearProgressIndicator(
+                    value: r.scorePercent / 100,
+                    minHeight: 8,
+                    backgroundColor: Colors.white.withValues(alpha: 0.24),
+                    valueColor:
+                        const AlwaysStoppedAnimation<Color>(AppColors.yellow),
                   ),
                 ),
               ],
             ),
           ),
-
-          const SizedBox(height: 12),
-
-          // Reward XP dan koin
+          const SizedBox(height: 14),
           Row(
             children: [
               Expanded(
@@ -127,9 +112,7 @@ class QuizResultScreen extends StatelessWidget {
                   label: 'Poin XP',
                 ),
               ),
-
               const SizedBox(width: 12),
-
               Expanded(
                 child: RewardTile(
                   icon: RewardTile.coinIcon,
@@ -140,11 +123,9 @@ class QuizResultScreen extends StatelessWidget {
               ),
             ],
           ),
-
-          // Informasi apabila reward sudah pernah diterima
           if (!r.rewardGiven)
             const Padding(
-              padding: EdgeInsets.only(top: 8),
+              padding: EdgeInsets.only(top: 10),
               child: Text(
                 'Modul ini sudah pernah diselesaikan, jadi hadiah '
                 'tidak bertambah. Nilai terbaik tetap diperbarui '
@@ -156,10 +137,7 @@ class QuizResultScreen extends StatelessWidget {
                 ),
               ),
             ),
-
           const SizedBox(height: 20),
-
-          // Tombol lihat pembahasan
           PrimaryButton(
             color: AppColors.primary,
             label: 'Lihat Pembahasan',
@@ -168,14 +146,10 @@ class QuizResultScreen extends StatelessWidget {
               ReviewScreen(attemptId: r.attemptId),
             ),
           ),
-
           const SizedBox(height: 10),
-
-          // Tombol kembali ke beranda
           SecondaryButton(
             label: 'Kembali ke Beranda',
-            onPressed: () => Navigator.of(context)
-                .pushNamedAndRemoveUntil(
+            onPressed: () => Navigator.of(context).pushNamedAndRemoveUntil(
               AppRoutes.main,
               (route) => false,
             ),

@@ -77,7 +77,9 @@ class _HomeScreenState extends State<HomeScreen> {
     _categories = context.read<MaterialProvider>().categories();
     _progress = context.read<ProfileProvider>().progress();
 
-    context.read<StreakProvider>().load();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<StreakProvider>().load();
+    });
   }
 
   bool get _dark => AppColors.isDark(context);
@@ -219,7 +221,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
                   return LayoutBuilder(
                     builder: (context, constraints) {
-
                       return Padding(
                         padding: const EdgeInsets.fromLTRB(22, 20, 22, 32),
                         child: Column(

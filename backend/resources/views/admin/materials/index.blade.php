@@ -337,6 +337,7 @@
                     </div>
 
                     <form method="POST"
+                          enctype="multipart/form-data"
                           action="{{ $editingMaterial
                               ? route('admin.materials.update', $editingMaterial->id)
                               : route('admin.materials.store') }}">
@@ -415,11 +416,42 @@
                         </div>
 
                         <div class="field">
+                            <label for="image_file">Gambar sampul (opsional)</label>
+                            @if ($editingMaterial && $editingMaterial->image_path)
+                                <img src="{{ asset('storage/' . $editingMaterial->image_path) }}"
+                                     alt="Sampul {{ $editingMaterial->title }}"
+                                     style="display:block;max-width:320px;max-height:180px;object-fit:cover;border-radius:10px;margin-bottom:10px;">
+                                <small class="field-hint">
+                                    URL gambar untuk isi Markdown:
+                                    <code>{{ url(\Illuminate\Support\Facades\Storage::disk('public')->url($editingMaterial->image_path)) }}</code>
+                                </small>
+                            @endif
+                            <input id="image_file"
+                                   name="image_file"
+                                   type="file"
+                                   accept="image/jpeg,image/png,image/webp">
+                            <small class="field-hint">
+                                Pilih JPG, PNG, atau WebP, maksimal 5 MB.
+                                Jika gambar lama tidak diganti, gambar itu tetap dipakai.
+                            </small>
+                            @error('image_file')
+                                <div class="field-error">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="field">
                             <label for="content">Konten materi</label>
                             <textarea id="content"
                                       class="content-input"
                                       name="content"
                                       required>{{ old('content', $editingMaterial->content ?? '') }}</textarea>
+                            <small class="field-hint">
+                                Gunakan Markdown agar judul dan daftar tersusun rapi:
+                                # Judul bagian, ## Subjudul, - untuk daftar.
+                                Pisahkan paragraf dengan satu baris kosong.
+                                Untuk gambar di dalam isi, gunakan URL lengkap:
+                                ![Deskripsi gambar](https://server/storage/materials/gambar.png).
+                            </small>
                             @error('content')
                                 <div class="field-error">{{ $message }}</div>
                             @enderror

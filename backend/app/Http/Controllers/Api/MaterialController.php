@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Material;
 use App\Models\Subject;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Storage;
 
 class MaterialController extends Controller
 {
@@ -57,9 +58,23 @@ class MaterialController extends Controller
             ->with('subject.category')
             ->findOrFail($material);
 
+        $data = $materialData->toArray();
+        if ($materialData->image_path) {
+            $storageUrl = Storage::disk('public')->url($materialData->image_path);
+            $storagePath = parse_url($storageUrl, PHP_URL_PATH);
+
+            if (! is_string($storagePath)) {
+                throw new \RuntimeException('URL gambar materi tidak valid.');
+            }
+
+            $data['image_url'] = request()->getSchemeAndHttpHost().$storagePath;
+        } else {
+            $data['image_url'] = null;
+        }
+
         return response()->json([
             'message' => 'Detail materi berhasil diambil',
-            'data' => $materialData,
+            'data' => $data,
         ]);
     }
 

@@ -100,6 +100,36 @@ class AdminLeaderboardTest extends TestCase
         $this->assertNotContains($this->userId($hiddenPlayer), $listedUserIds);
     }
 
+    public function test_leaderboard_returns_each_users_active_character(): void
+    {
+        $viewer = User::factory()->create();
+        $higherRankedPlayer = User::factory()->create();
+        $viewerCharacterId = $this->createCharacter('viewer-character');
+        $playerCharacterId = $this->createCharacter('player-character');
+
+        $this->addStats($viewer, 100);
+        $this->addStats($higherRankedPlayer, 200);
+        DB::table('user_stats')
+            ->where('user_id', $this->userId($viewer))
+            ->update(['active_character_id' => $viewerCharacterId]);
+        DB::table('user_stats')
+            ->where('user_id', $this->userId($higherRankedPlayer))
+            ->update(['active_character_id' => $playerCharacterId]);
+
+        Sanctum::actingAs($viewer);
+
+        $this->getJson('/api/leaderboard')
+            ->assertOk()
+            ->assertJsonPath(
+                'data.leaderboard.0.character_id',
+                $playerCharacterId
+            )
+            ->assertJsonPath(
+                'data.leaderboard.1.character_id',
+                $viewerCharacterId
+            );
+    }
+
     public function test_api_login_initializes_stats_for_existing_users_without_them(): void
     {
         $user = User::factory()->create();
@@ -170,6 +200,17 @@ class AdminLeaderboardTest extends TestCase
             'total_xp' => $xp,
             'level' => intdiv($xp, 100) + 1,
             'coin_balance' => 0,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    private function createCharacter(string $slug): int
+    {
+        return (int) DB::table('characters')->insertGetId([
+            'name' => $slug,
+            'slug' => $slug,
+            'image_path' => "characters/$slug.png",
             'created_at' => now(),
             'updated_at' => now(),
         ]);

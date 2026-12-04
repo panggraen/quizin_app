@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:quizin_app/core/network/api_client.dart';
+import 'package:quizin_app/core/network/api_exception.dart';
 import 'package:quizin_app/models/question_model.dart';
 import 'package:quizin_app/models/quiz_model.dart';
 import 'package:quizin_app/services/quiz_service.dart';
@@ -134,13 +136,25 @@ class ApiQuizService implements QuizService {
       '/quiz-attempts/$attemptId/result',
       token: token,
     );
-    final checkInResponse = await _client.post(
-      '/checkins',
-      token: token,
-    );
     final data = Map<String, dynamic>.from(response['data'] as Map);
-    final checkInData =
-        Map<String, dynamic>.from(checkInResponse['data'] as Map);
+    var checkInRecorded = false;
+    String? checkInError;
+    try {
+      final checkInResponse = await _client.post(
+        '/checkins',
+        token: token,
+      );
+      final checkInData =
+          Map<String, dynamic>.from(checkInResponse['data'] as Map);
+      checkInRecorded = checkInData['already_checked_in'] != true;
+    } catch (error, stackTrace) {
+      debugPrint('ERROR QUIZ CHECK-IN: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      checkInError = error is ApiException
+          ? error.message
+          : 'Check-in harian gagal disimpan.';
+    }
+
     return AttemptResultModel(
       attemptId: _asInt(data['attempt_id']),
       correctCount: _asInt(data['correct_answers']),
@@ -149,7 +163,8 @@ class ApiQuizService implements QuizService {
       xpAwarded: _asInt(data['xp_awarded']),
       coinsAwarded: _asInt(data['coins_awarded']),
       rewardGiven: data['is_first_completion'] == true,
-      checkInRecorded: checkInData['already_checked_in'] != true,
+      checkInRecorded: checkInRecorded,
+      checkInError: checkInError,
     );
   }
 

@@ -1,17 +1,26 @@
-# mobile
+# QUIZIN mobile development
 
-A new Flutter project.
+## Run on a physical Android phone
 
-## Getting Started
+1. Connect the phone and development computer to the same Wi-Fi.
+2. Start Laravel from `backend` so it accepts connections from the local
+   network:
 
-This project is a starting point for a Flutter application.
+   ```powershell
+   php artisan serve --host=0.0.0.0 --port=8000
+   ```
 
-A few resources to get you started if this is your first Flutter project:
+3. From `mobile`, run Flutter with the computer's current Wi-Fi IPv4 address:
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+   ```powershell
+   flutter run --dart-define=API_BASE_URL=http://<LAN-IP>:8000/api
+   ```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+For example, use `http://10.26.241.42:8000/api` while the computer's Wi-Fi
+address is `10.26.241.42`. If the address changes, rebuild/re-run with the new
+address. Windows Firewall must allow TCP port `8000` from the local subnet on
+Wi-Fi.
+
+The Android emulator uses `http://10.0.2.2:8000/api` by default. That address
+does not work for a physical phone. Port `8443` is reserved for the HTTPS web
+version; the Android app continues to use port `8000`.

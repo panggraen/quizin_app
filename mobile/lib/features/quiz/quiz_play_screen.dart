@@ -53,7 +53,13 @@ class QuizPlayScreen extends StatelessWidget {
       showMessage(context, quiz.error ?? 'Gagal menyelesaikan kuis.');
       return;
     }
-    if (quiz.result?.checkInRecorded == true) {
+    ScaffoldMessenger.of(context).clearSnackBars();
+    if (quiz.result?.checkInError case final checkInError?) {
+      showMessage(
+        context,
+        'Kuis selesai, tetapi check-in gagal disimpan: $checkInError',
+      );
+    } else if (quiz.result?.checkInRecorded == true) {
       showMessage(
         context,
         'Yeay! Daily Streak kamu berhasil tercatat hari ini!',
@@ -144,23 +150,67 @@ class QuizPlayScreen extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: dark
+                                        ? const Color(0xFF243B7A)
+                                        : const Color(0xFFEAF2FF),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Text(
+                                    'PERTANYAAN ${quiz.index + 1}',
+                                    style: const TextStyle(
+                                      color: AppColors.primary,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 0.4,
+                                    ),
+                                  ),
+                                ),
+                                const Spacer(),
+                                Icon(
+                                  Icons.touch_app_rounded,
+                                  size: 16,
+                                  color: AppColors.muted.withValues(alpha: 0.8),
+                                ),
+                                const SizedBox(width: 4),
+                                const Text(
+                                  'Pilih satu jawaban',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.muted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
                             Text(question.text,
-                                textAlign: TextAlign.center,
+                                textAlign: TextAlign.left,
                                 style: TextStyle(
-                                    fontSize: 18,
-                                    height: 1.35,
+                                    fontSize: 19,
+                                    height: 1.45,
                                     fontWeight: FontWeight.w800,
                                     color: AppColors.accent(context))),
-                            const SizedBox(height: 20),
-                            for (final opt in question.options)
+                            const SizedBox(height: 22),
+                            for (var i = 0; i < question.options.length; i++)
                               Padding(
                                 padding: const EdgeInsets.only(bottom: 10),
                                 child: _OptionTile(
-                                  option: opt,
+                                  option: question.options[i],
+                                  label: String.fromCharCode(65 + i),
                                   selectedId: quiz.selectedOptionId,
                                   correctId: quiz.lastResult?.correctOptionId,
                                   locked: answered || quiz.submitting,
-                                  onTap: () => _answer(context, opt.id),
+                                  onTap: () => _answer(
+                                    context,
+                                    question.options[i].id,
+                                  ),
                                 ),
                               ),
                             if (answered) ...[
@@ -347,6 +397,7 @@ class _FeedbackCard extends StatelessWidget {
 class _OptionTile extends StatelessWidget {
   const _OptionTile({
     required this.option,
+    required this.label,
     required this.selectedId,
     required this.correctId,
     required this.locked,
@@ -354,6 +405,7 @@ class _OptionTile extends StatelessWidget {
   });
 
   final OptionModel option;
+  final String label;
   final int? selectedId;
   final int? correctId;
   final bool locked;
@@ -371,16 +423,29 @@ class _OptionTile extends StatelessWidget {
     Color fill = AppColors.surface(context);
     if (isCorrect) {
       border = AppColors.green;
-      fill = const Color(0xFFE3F8E9);
+      fill = Color.alphaBlend(
+        AppColors.green.withValues(alpha: 0.12),
+        AppColors.surface(context),
+      );
     } else if (isWrong) {
-      border = const Color(0xFFF08A86);
-      fill = const Color(0xFFFFE6E5);
+      border = AppColors.red;
+      fill = Color.alphaBlend(
+        AppColors.red.withValues(alpha: 0.10),
+        AppColors.surface(context),
+      );
     } else if (isSelected) {
       border = AppColors.primary;
-      fill = const Color(0xFFEAF2FF);
+      fill = Color.alphaBlend(
+        AppColors.primary.withValues(alpha: 0.10),
+        AppColors.surface(context),
+      );
     }
-    final textColor =
-        (isCorrect || isWrong) ? AppColors.navy : AppColors.text(context);
+    final textColor = AppColors.text(context);
+    final labelColor = isCorrect
+        ? AppColors.green
+        : isWrong || isSelected
+            ? AppColors.primary
+            : AppColors.muted;
 
     return Material(
       color: fill,
@@ -395,9 +460,34 @@ class _OptionTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
           child: Row(
             children: [
+              Container(
+                width: 34,
+                height: 34,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: labelColor.withValues(alpha: dark ? 0.18 : 0.10),
+                  shape: BoxShape.circle,
+                ),
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: labelColor,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
               Expanded(
-                  child: Text(option.text,
-                      style: TextStyle(fontSize: 15, color: textColor))),
+                child: Text(
+                  option.text,
+                  style: TextStyle(
+                    fontSize: 15,
+                    height: 1.35,
+                    color: textColor,
+                  ),
+                ),
+              ),
               if (isCorrect) _badge(Icons.check_rounded, AppColors.green),
               if (isWrong) _badge(Icons.close_rounded, AppColors.red),
             ],

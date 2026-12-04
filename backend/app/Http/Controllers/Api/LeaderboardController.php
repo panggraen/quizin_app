@@ -58,6 +58,9 @@ class LeaderboardController extends Controller
                     'rank' => $rank,
                     'user_id' => $item->user_id,
                     'name' => $item->name,
+                    'character_id' => $item->character_id === null
+                        ? null
+                        : (int) $item->character_id,
                     'total_xp' => $xp,
                     'level' => (int) $item->level,
                     'is_me' => (int) $item->user_id === (int) $user->id,
