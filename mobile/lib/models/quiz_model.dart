@@ -52,28 +52,14 @@ class AttemptModel {
 
 class AnswerResultModel {
   final bool isCorrect;
-  final int correctOptionId;
-
-  /// Alasan kenapa jawaban yang BENAR itu benar.
-  final String explanation;
-
-  /// Alasan kenapa pilihan yang DIPILIH pengguna benar/salah
-  /// (kosong jika server tidak mengirimnya).
-  final String chosenExplanation;
 
   const AnswerResultModel({
     required this.isCorrect,
-    required this.correctOptionId,
-    required this.explanation,
-    this.chosenExplanation = '',
   });
 
   factory AnswerResultModel.fromJson(Map<String, dynamic> j) =>
       AnswerResultModel(
         isCorrect: toBool(j['is_correct']),
-        correctOptionId: toInt(j['correct_option_id']),
-        explanation: j['explanation'] as String? ?? '',
-        chosenExplanation: j['chosen_explanation'] as String? ?? '',
       );
 }
 

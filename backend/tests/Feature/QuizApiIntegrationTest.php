@@ -52,7 +52,10 @@ class QuizApiIntegrationTest extends TestCase
             $this->postJson("/api/quiz-attempts/$attemptId/answers", [
                 'question_id' => $question['id'],
                 'question_option_id' => $correctOptionId,
-            ])->assertOk();
+            ])
+                ->assertOk()
+                ->assertJsonMissingPath('data.correct_option')
+                ->assertJsonMissingPath('data.explanation');
         }
 
         $this->getJson("/api/quiz-attempts/$attemptId/result")
@@ -86,5 +89,37 @@ class QuizApiIntegrationTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.items.0.type', 'quiz')
             ->assertJsonPath('data.items.0.attempt_id', $attemptId);
+
+        foreach ([3, 2] as $correctAnswers) {
+            $attempt = $this->postJson("/api/quiz-modules/$moduleId/start")
+                ->assertOk();
+            $lowScoreAttemptId = $attempt->json('data.attempt_id');
+
+            foreach ($attempt->json('data.questions') as $index => $question) {
+                $option = DB::table('question_options')
+                    ->where('question_id', $question['id'])
+                    ->where('is_correct', $index < $correctAnswers)
+                    ->value('id');
+
+                $this->postJson("/api/quiz-attempts/$lowScoreAttemptId/answers", [
+                    'question_id' => $question['id'],
+                    'question_option_id' => $option,
+                ])->assertOk();
+            }
+
+            $review = $this->getJson(
+                "/api/quiz-attempts/$lowScoreAttemptId/review"
+            );
+
+            if ($correctAnswers === 3) {
+                $review->assertOk()->assertJsonPath('data.score', 60);
+            } else {
+                $review->assertForbidden()
+                    ->assertJsonPath(
+                        'message',
+                        'Pembahasan tersedia jika nilai minimal 60%.'
+                    );
+            }
+        }
     }
 }

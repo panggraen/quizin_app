@@ -120,12 +120,8 @@ class ApiQuizService implements QuizService {
       token: await _token,
     );
     final data = Map<String, dynamic>.from(response['data'] as Map);
-    final correct = Map<String, dynamic>.from(data['correct_option'] as Map);
     return AnswerResultModel(
       isCorrect: data['is_correct'] == true,
-      correctOptionId: _asInt(correct['id']),
-      explanation: data['explanation']?.toString() ?? '',
-      chosenExplanation: data['chosen_explanation']?.toString() ?? '',
     );
   }
 

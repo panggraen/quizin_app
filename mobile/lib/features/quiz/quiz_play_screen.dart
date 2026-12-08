@@ -205,7 +205,8 @@ class QuizPlayScreen extends StatelessWidget {
                                   option: question.options[i],
                                   label: String.fromCharCode(65 + i),
                                   selectedId: quiz.selectedOptionId,
-                                  correctId: quiz.lastResult?.correctOptionId,
+                                  selectedIsCorrect:
+                                      answered ? quiz.lastResult!.isCorrect : null,
                                   locked: answered || quiz.submitting,
                                   onTap: () => _answer(
                                     context,
@@ -213,15 +214,6 @@ class QuizPlayScreen extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                            if (answered) ...[
-                              const SizedBox(height: 2),
-                              _FeedbackCard(
-                                isCorrect: quiz.lastResult!.isCorrect,
-                                explanation: quiz.lastResult!.explanation,
-                                chosenExplanation:
-                                    quiz.lastResult!.chosenExplanation,
-                              ),
-                            ],
                             const SizedBox(height: 14),
                             PrimaryButton(
                               label: quiz.isLast ? 'Selesai' : 'Selanjutnya',
@@ -329,77 +321,12 @@ class _Segments extends StatelessWidget {
   }
 }
 
-/// Pembahasan singkat setelah menjawab. Warna benar/salah sudah tampak pada
-/// pilihan jawaban, jadi di sini hanya alasannya.
-class _FeedbackCard extends StatelessWidget {
-  const _FeedbackCard({
-    required this.isCorrect,
-    required this.explanation,
-    required this.chosenExplanation,
-  });
-
-  final bool isCorrect;
-  final String explanation;
-  final String chosenExplanation;
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = isCorrect ? AppColors.green : AppColors.red;
-    final textColor = AppColors.text(context);
-
-    Widget section(String title, String body, Color color) => Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title,
-                  style: TextStyle(
-                      fontSize: 12, fontWeight: FontWeight.w800, color: color)),
-              const SizedBox(height: 2),
-              Text(body,
-                  style:
-                      TextStyle(fontSize: 13, height: 1.45, color: textColor)),
-            ],
-          ),
-        );
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
-      decoration: BoxDecoration(
-        color: Color.alphaBlend(
-            accent.withValues(alpha: 0.08), AppColors.surface(context)),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: accent.withValues(alpha: 0.6)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(isCorrect ? 'Jawabanmu benar!' : 'Jawabanmu kurang tepat',
-              style: TextStyle(
-                  fontSize: 14, fontWeight: FontWeight.w800, color: accent)),
-          const SizedBox(height: 8),
-          if (!isCorrect && chosenExplanation.isNotEmpty)
-            section('Kenapa jawabanmu salah', chosenExplanation, AppColors.red),
-          section(
-            isCorrect
-                ? 'Kenapa jawabanmu benar'
-                : 'Kenapa ini jawaban yang benar',
-            explanation,
-            AppColors.green,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _OptionTile extends StatelessWidget {
   const _OptionTile({
     required this.option,
     required this.label,
     required this.selectedId,
-    required this.correctId,
+    required this.selectedIsCorrect,
     required this.locked,
     required this.onTap,
   });
@@ -407,7 +334,7 @@ class _OptionTile extends StatelessWidget {
   final OptionModel option;
   final String label;
   final int? selectedId;
-  final int? correctId;
+  final bool? selectedIsCorrect;
   final bool locked;
   final VoidCallback onTap;
 
@@ -415,9 +342,8 @@ class _OptionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = AppColors.isDark(context);
     final isSelected = selectedId == option.id;
-    final revealed = correctId != null;
-    final isCorrect = revealed && option.id == correctId;
-    final isWrong = revealed && isSelected && !isCorrect;
+    final isCorrect = isSelected && selectedIsCorrect == true;
+    final isWrong = isSelected && selectedIsCorrect == false;
 
     Color border = dark ? const Color(0xFF3A4A7A) : const Color(0xFFD5DCEB);
     Color fill = AppColors.surface(context);

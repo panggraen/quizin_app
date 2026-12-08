@@ -298,12 +298,6 @@ class QuizAnswerController extends Controller
                     'question_id' => $question->id,
                     'selected_option_id' => $option->id,
                     'is_correct' => $isCorrect,
-                    'correct_option' => [
-                        'id' => $correctOption->id,
-                        'label' => $correctOption->option_label,
-                        'text' => $correctOption->option_text,
-                    ],
-                    'explanation' => $question->explanation,
                     'answered_count' => $answeredCount,
                     'total_questions' => $totalQuestions,
                     'is_completed' => $isCompleted,

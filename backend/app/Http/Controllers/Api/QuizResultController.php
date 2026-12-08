@@ -100,6 +100,12 @@ class QuizResultController extends Controller
             ], 409);
         }
 
+        if ((int) $session->score < 60) {
+            return response()->json([
+                'message' => 'Pembahasan tersedia jika nilai minimal 60%.',
+            ], 403);
+        }
+
         $answers = DB::table('quiz_attempt_answers as a')
             ->join('questions as q', 'q.id', '=', 'a.question_id')
             ->join(

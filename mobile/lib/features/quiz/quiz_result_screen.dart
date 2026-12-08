@@ -138,14 +138,40 @@ class QuizResultScreen extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 20),
-          PrimaryButton(
-            color: AppColors.primary,
-            label: 'Lihat Pembahasan',
-            onPressed: () => pushScreen(
-              context,
-              ReviewScreen(attemptId: r.attemptId),
+          if (r.scorePercent >= 60)
+            PrimaryButton(
+              color: AppColors.primary,
+              label: 'Lihat Pembahasan',
+              onPressed: () => pushScreen(
+                context,
+                ReviewScreen(attemptId: r.attemptId),
+              ),
+            )
+          else
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                color: AppColors.surface(context),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.muted.withValues(alpha: 0.3)),
+              ),
+              child: const Row(
+                children: [
+                  Icon(Icons.lock_outline_rounded, color: AppColors.muted),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Pembahasan terbuka jika nilai mencapai minimal 60%.',
+                      style: TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
           const SizedBox(height: 10),
           SecondaryButton(
             label: 'Kembali ke Beranda',

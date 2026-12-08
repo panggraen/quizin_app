@@ -816,9 +816,6 @@ class MockBackend
     a.answers[q.id] = optionId;
     return AnswerResultModel(
       isCorrect: optionIndex == q.correct,
-      correctOptionId: q.id * 10 + q.correct + 1,
-      explanation: q.explanation,
-      chosenExplanation: q.reasons[optionIndex],
     );
   }
 
@@ -877,6 +874,9 @@ class MockBackend
     final a = _attemptOf(attemptId, _user);
     if (a.status != 'completed') {
       throw ApiException('Pembahasan hanya tersedia setelah kuis selesai.');
+    }
+    if (a.result!.scorePercent < 60) {
+      throw ApiException('Pembahasan tersedia jika nilai minimal 60%.');
     }
     return [
       for (var i = 0; i < a.questions.length; i++)

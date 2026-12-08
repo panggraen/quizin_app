@@ -334,11 +334,8 @@ class ApiQuizService implements QuizService {
       'question_option_id': optionId,
     });
     final data = Map<String, dynamic>.from(json['data'] as Map);
-    final correct = Map<String, dynamic>.from(data['correct_option'] as Map);
     return AnswerResultModel(
       isCorrect: data['is_correct'] == true,
-      correctOptionId: (correct['id'] as num).toInt(),
-      explanation: data['explanation']?.toString() ?? '',
     );
   }
 
