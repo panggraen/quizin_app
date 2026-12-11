@@ -9,17 +9,18 @@
    ```powershell
    php artisan serve --host=0.0.0.0 --port=8000
    ```
-
-3. From `mobile`, run Flutter with the computer's current Wi-Fi IPv4 address:
+3. From `mobile`, start the app with the helper script. It detects the
+   computer's current Wi-Fi IPv4 address each time, so it does not need to be
+   edited when the Wi-Fi address changes:
 
    ```powershell
-   flutter run --dart-define=API_BASE_URL=http://<LAN-IP>:8000/api
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\tool\run_on_wifi.ps1
    ```
 
-For example, use `http://10.26.241.42:8000/api` while the computer's Wi-Fi
-address is `10.26.241.42`. If the address changes, rebuild/re-run with the new
-address. Windows Firewall must allow TCP port `8000` from the local subnet on
-Wi-Fi.
+The script selects the active Wi-Fi IPv4 address and passes it to Flutter as
+`API_BASE_URL`, and targets the connected Android phone. If more than one
+Android device is connected, add `-DeviceId <ID>`. Windows Firewall must allow
+TCP port `8000` from the local subnet on Wi-Fi.
 
 The Android emulator uses `http://10.0.2.2:8000/api` by default. That address
 does not work for a physical phone. Port `8443` is reserved for the HTTPS web
