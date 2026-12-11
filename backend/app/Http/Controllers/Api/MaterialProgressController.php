@@ -24,8 +24,10 @@ class MaterialProgressController extends Controller
             ->findOrFail($material);
     }
 
-    public function show(Request $request, int $material): JsonResponse
-    {
+    public function show(
+        Request $request,
+        int $material
+    ): JsonResponse {
         $materialData = $this->findPublishedMaterial($material);
 
         $progress = DB::table('user_material_progress')
@@ -40,11 +42,29 @@ class MaterialProgressController extends Controller
         ]);
     }
 
-    public function complete(Request $request, int $material): JsonResponse
-    {
+    public function complete(
+        Request $request,
+        int $material
+    ): JsonResponse {
         $materialData = $this->findPublishedMaterial($material);
         $userId = $request->user()->id;
 
+feature/crud-admin
+        $result = DB::transaction(function () use (
+            $userId,
+            $materialData
+        ) {
+            // Mengunci statistik pengguna selama transaksi.
+            // Ini membantu mencegah XP ganda dari request bersamaan.
+            $stats = DB::table('user_stats')
+                ->where('user_id', $userId)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$stats) {
+                return ['error' => true];
+            }
+=======
         // Gunakan zona waktu Asia/Jakarta untuk tanggal Daily Check-in.
         $now = now('Asia/Jakarta');
         $checkinDate = $now->toDateString();
@@ -67,22 +87,40 @@ class MaterialProgressController extends Controller
             $stat = UserStat::where('user_id', $userId)
                 ->lockForUpdate()
                 ->firstOrFail();
+ development
 
             $progress = DB::table('user_material_progress')
                 ->where('user_id', $userId)
                 ->where('material_id', $materialData->id)
+feature/crud-admin
+                ->first();
+
+            // Materi sudah pernah diselesaikan:
+            // tidak memberikan XP lagi.
+=======
                 ->lockForUpdate()
                 ->first();
 
+development
             if ($progress && $progress->is_completed) {
                 return [
                     'already_completed' => true,
                     'xp_awarded' => 0,
+feature/crud-admin
+                    'total_xp' => (int) $stats->total_xp,
+                    'level' => (int) $stats->level,
+                    'completed_at' => $progress->completed_at,
+                ];
+            }
+
+            $now = now();
+
+=======
                     'coins_awarded' => 0,
                     'check_in_recorded' => false,
                 ];
             }
-
+development
             if ($progress) {
                 DB::table('user_material_progress')
                     ->where('user_id', $userId)
@@ -103,6 +141,19 @@ class MaterialProgressController extends Controller
                 ]);
             }
 
+ feature/crud-admin
+            // Hadiah materi hanya 10 XP, tanpa koin.
+            $newTotalXp = (int) $stats->total_xp + 10;
+            $newLevel = intdiv($newTotalXp, 100) + 1;
+
+            DB::table('user_stats')
+                ->where('user_id', $userId)
+                ->update([
+                    'total_xp' => $newTotalXp,
+                    'level' => $newLevel,
+                    'updated_at' => $now,
+                ]);
+
             $stat->total_xp += 10;
             $stat->coin_balance += 5;
             $stat->save();
@@ -116,24 +167,42 @@ class MaterialProgressController extends Controller
                     'created_at' => $now,
                     'updated_at' => $now,
                 ]) === 1;
+ development
 
             return [
                 'already_completed' => false,
                 'xp_awarded' => 10,
+ feature/crud-admin
+                'total_xp' => $newTotalXp,
+                'level' => $newLevel,
+                'completed_at' => $now,
+            ];
+        }, 3);
+=======
                 'coins_awarded' => 5,
                 'check_in_recorded' => $checkInRecorded,
             ];
         });
 
         $stat = UserStat::where('user_id', $userId)->firstOrFail();
+ development
 
-        $progress = DB::table('user_material_progress')
-            ->where('user_id', $userId)
-            ->where('material_id', $materialData->id)
-            ->first();
+        if (isset($result['error'])) {
+            return response()->json([
+                'message' => 'Data statistik pengguna tidak ditemukan.',
+            ], 409);
+        }
 
         return response()->json([
             'message' => $result['already_completed']
+ feature/crud-admin
+                ? 'Materi sudah pernah diselesaikan.'
+                : 'Materi berhasil diselesaikan.',
+            'data' => [
+                'material_id' => $materialData->id,
+                'is_completed' => true,
+                ...$result,
+=======
                 ? 'Materi sudah pernah diselesaikan'
                 : 'Materi berhasil diselesaikan',
             'data' => [
@@ -148,6 +217,7 @@ class MaterialProgressController extends Controller
                 'level' => $stat->level,
                 'check_in_recorded' => $result['check_in_recorded'],
                 'check_in_date' => $checkinDate,
+ development
             ],
         ]);
     }

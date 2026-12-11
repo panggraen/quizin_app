@@ -22,6 +22,10 @@ return new class extends Migration
                 ->constrained('materials')
                 ->nullOnDelete();
 
+            $table->foreignId('subject_id')
+                ->constrained('subjects')
+                ->restrictOnDelete();
+
             $table->string('title', 150);
             $table->text('description')->nullable();
             $table->unsignedInteger('module_number');
