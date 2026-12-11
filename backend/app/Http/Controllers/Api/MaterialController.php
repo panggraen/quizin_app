@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Material;
 use App\Models\Subject;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class MaterialController extends Controller
 {
@@ -46,16 +48,10 @@ class MaterialController extends Controller
 
     public function show(int $material): JsonResponse
     {
-        $materialData = Material::query()
-            ->where('is_published', true)
-            ->whereHas('subject', function ($query) {
-                $query->where('is_active', true)
-                    ->whereHas('category', function ($query) {
-                        $query->where('is_active', true);
-                    });
-            })
+        $materialData = $this->publishedMaterials()
             ->with('subject.category')
-            ->findOrFail($material);
+            ->where('materials.id', $material)
+            ->firstOrFail();
 
         return response()->json([
             'message' => 'Detail materi berhasil diambil',
@@ -65,22 +61,43 @@ class MaterialController extends Controller
 
     private function publishedMaterials()
     {
-        return Material::query()
+        $query = Material::query()
             ->select([
-                'id',
-                'subject_id',
-                'title',
-                'slug',
-                'summary',
-                'sort_order',
-                'published_at',
+                'materials.id',
+                'materials.subject_id',
+                'materials.title',
+                'materials.slug',
+                'materials.content',
+                'materials.summary',
+                'materials.sort_order',
+                'materials.is_published',
+                'materials.published_at',
             ])
-            ->where('is_published', true)
+            ->where('materials.is_published', true)
             ->whereHas('subject', function ($query) {
                 $query->where('is_active', true)
                     ->whereHas('category', function ($query) {
                         $query->where('is_active', true);
                     });
             });
+
+        $userId = Auth::guard('sanctum')->id();
+
+        if ($userId) {
+            $query->addSelect([
+                'is_completed' => DB::table('user_material_progress')
+                    ->select('is_completed')
+                    ->whereColumn(
+                        'user_material_progress.material_id',
+                        'materials.id'
+                    )
+                    ->where('user_material_progress.user_id', $userId)
+                    ->limit(1),
+            ]);
+        } else {
+            $query->selectRaw('0 as is_completed');
+        }
+
+        return $query;
     }
 }

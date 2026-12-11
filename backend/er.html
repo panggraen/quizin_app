@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>ER Diagram</title>
+    <script type="module">
+        import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+        mermaid.initialize({ startOnLoad: true });
+    </script>
+</head>
+<body>
+    <pre class="mermaid">
+erDiagram
+    users {
+        bigint id
+        varchar name
+        varchar email
+        datetime email_verified_at
+        varchar password
+        varchar remember_token
+        timestamp created_at
+        timestamp updated_at
+    }
+    password_reset_tokens {
+        varchar email
+        varchar token
+        datetime created_at
+    }
+    sessions {
+        varchar id
+        bigint user_id
+        varchar ip_address
+        text user_agent
+        text payload
+        int last_activity
+    }
+    cache {
+        varchar key
+        text value
+        int expiration
+    }
+    cache_locks {
+        varchar key
+        varchar owner
+        int expiration
+    }
+    jobs {
+        bigint id
+        varchar queue
+        text payload
+        int attempts
+        int reserved_at
+        int available_at
+        int created_at
+    }
+    job_batches {
+        varchar id
+        varchar name
+        int total_jobs
+        int pending_jobs
+        int failed_jobs
+        text failed_job_ids
+        text options
+        int cancelled_at
+        int created_at
+        int finished_at
+    }
+    failed_jobs {
+        bigint id
+        varchar uuid
+        text connection
+        text queue
+        text payload
+        text exception
+        datetime failed_at
+    }
+    categories {
+        bigint id
+        varchar name
+        varchar slug
+        text description
+        boolean is_active
+        int sort_order
+        timestamp created_at
+        timestamp updated_at
+    }
+    subjects {
+        bigint id
+        bigint category_id
+        varchar name
+        varchar slug
+        text description
+        boolean is_active
+        int sort_order
+        timestamp created_at
+        timestamp updated_at
+    }
+    materials {
+        bigint id
+        bigint subject_id
+        varchar title
+        varchar slug
+        text content
+        text summary
+        int sort_order
+        boolean is_published
+        datetime published_at
+        timestamp created_at
+        timestamp updated_at
+    }
+    quiz_modules {
+        bigint id
+        bigint subject_id
+        bigint material_id
+        varchar title
+        text description
+        int module_number
+        boolean is_published
+        datetime published_at
+        timestamp created_at
+        timestamp updated_at
+    }
+    questions {
+        bigint id
+        bigint quiz_module_id
+        text question_text
+        text explanation
+        int sort_order
+        timestamp created_at
+        timestamp updated_at
+    }
+    question_options {
+        bigint id
+        bigint question_id
+        enum option_label
+        text option_text
+        boolean is_correct
+        timestamp created_at
+        timestamp updated_at
+    }
+    quiz_attempts {
+        bigint id
+        bigint user_id
+        bigint quiz_module_id
+        enum status
+        int total_questions
+        int correct_answers
+        int score
+        datetime started_at
+        datetime completed_at
+        timestamp created_at
+        timestamp updated_at
+    }
+    quiz_attempt_answers {
+        bigint id
+        bigint quiz_attempt_id
+        bigint question_id
+        bigint question_option_id
+        boolean is_correct
+        datetime answered_at
+        timestamp created_at
+        timestamp updated_at
+    }
+    user_module_progress {
+        bigint id
+        bigint user_id
+        bigint quiz_module_id
+        bigint first_completed_attempt_id
+        int best_score
+        int attempt_count
+        datetime first_completed_at
+        datetime last_completed_at
+        int xp_awarded
+        int coins_awarded
+        timestamp created_at
+        timestamp updated_at
+    }
+    user_material_progress {
+        bigint id
+        bigint user_id
+        bigint material_id
+        boolean is_completed
+        datetime completed_at
+        timestamp created_at
+        timestamp updated_at
+    }
+    user_stats {
+        bigint id
+        bigint user_id
+        bigint total_xp
+        int level
+        bigint coin_balance
+        timestamp created_at
+        timestamp updated_at
+    }
+    characters {
+        bigint id
+        varchar name
+        varchar slug
+        text description
+        varchar image_path
+        int price_coins
+        boolean is_default
+        boolean is_published
+        int sort_order
+        timestamp created_at
+        timestamp updated_at
+    }
+    user_characters {
+        bigint id
+        bigint user_id
+        bigint character_id
+        datetime obtained_at
+        timestamp created_at
+        timestamp updated_at
+    }
+    coin_transactions {
+        bigint id
+        bigint user_id
+        enum type
+        int amount
+        bigint balance_after
+        bigint quiz_attempt_id
+        bigint character_id
+        text description
+        timestamp created_at
+        timestamp updated_at
+    }
+    badges {
+        bigint id
+        varchar name
+        varchar slug
+        text description
+        varchar icon_path
+        int required_modules
+        boolean is_active
+        timestamp created_at
+        timestamp updated_at
+    }
+    user_badges {
+        bigint id
+        bigint user_id
+        bigint badge_id
+        datetime earned_at
+        timestamp created_at
+        timestamp updated_at
+    }
+    personal_access_tokens {
+        bigint id
+        morphs tokenable
+        text name
+        varchar token
+        text abilities
+        datetime last_used_at
+        datetime expires_at
+        timestamp created_at
+        timestamp updated_at
+    }
+    users ||--o{ sessions : ""
+    categories ||--o{ subjects : ""
+    subjects ||--o{ materials : ""
+    subjects ||--o{ quiz_modules : ""
+    materials ||--o{ quiz_modules : ""
+    quiz_modules ||--o{ questions : ""
+    questions ||--o{ question_options : ""
+    users ||--o{ quiz_attempts : ""
+    quiz_modules ||--o{ quiz_attempts : ""
+    quiz_attempts ||--o{ quiz_attempt_answers : ""
+    questions ||--o{ quiz_attempt_answers : ""
+    question_options ||--o{ quiz_attempt_answers : ""
+    users ||--o{ user_module_progress : ""
+    quiz_modules ||--o{ user_module_progress : ""
+    quiz_attempts ||--o{ user_module_progress : ""
+    users ||--o{ user_material_progress : ""
+    materials ||--o{ user_material_progress : ""
+    users ||--o{ user_stats : ""
+    users ||--o{ user_characters : ""
+    characters ||--o{ user_characters : ""
+    users ||--o{ coin_transactions : ""
+    quiz_attempts ||--o{ coin_transactions : ""
+    characters ||--o{ coin_transactions : ""
+    users ||--o{ user_badges : ""
+    badges ||--o{ user_badges : ""
+
+    </pre>
+</body>
+</html>

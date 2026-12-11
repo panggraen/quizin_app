@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "30ede9cc2d9eecae449b0452a2292045",
+    "content-hash": "68bb50fd76bcb0c5af24d9fce97632b5",
     "packages": [
         {
             "name": "brick/math",
@@ -1073,6 +1073,55 @@
             ],
             "time": "2026-08-24T09:15:32+00:00",
             "published-time": "2026-08-24T09:15:56+00:00"
+        },
+        {
+            "name": "kabochan73/er-generate",
+            "version": "v1.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/kabochan73/ER-Generate.git",
+                "reference": "b8376edf046a0f14b5b58706ddf297176a9628de"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/kabochan73/ER-Generate/zipball/b8376edf046a0f14b5b58706ddf297176a9628de",
+                "reference": "b8376edf046a0f14b5b58706ddf297176a9628de",
+                "shasum": ""
+            },
+            "require": {
+                "illuminate/console": "^10.0|^11.0|^12.0|^13.0",
+                "illuminate/support": "^10.0|^11.0|^12.0|^13.0",
+                "php": "^8.1"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Kabochan73\\ErGenerate\\ErGenerateServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Kabochan73\\ErGenerate\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "kabochan73"
+                }
+            ],
+            "description": "Generate Mermaid ER diagrams from Laravel migration files",
+            "support": {
+                "issues": "https://github.com/kabochan73/ER-Generate/issues",
+                "source": "https://github.com/kabochan73/ER-Generate/tree/v1.0.0"
+            },
+            "time": "2026-06-02T09:45:34+00:00",
+            "published-time": "2026-06-02T09:49:24+00:00"
         },
         {
             "name": "laravel/framework",

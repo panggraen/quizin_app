@@ -1,12 +1,17 @@
 
 <?php
 
+ feature/crud-admin
 use Illuminate\Support\Facades\Route;
+
+use App\Http\Controllers\Api\DailyStreakController;
+ development
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\SubjectController;
 use App\Http\Controllers\Api\MaterialController;
 use App\Http\Controllers\Api\MaterialProgressController;
+ feature/crud-admin
 use App\Http\Controllers\Api\MaterialSummaryController;
 use App\Http\Controllers\Api\DailyCheckinController;
 use App\Http\Controllers\Api\HomeController;
@@ -23,6 +28,11 @@ use App\Http\Controllers\Api\LeaderboardController;
 | API Routes - QUIZIN
 |--------------------------------------------------------------------------
 */
+=======
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\ProfileController;
+use App\Http\Controllers\Api\QuizController;
+ development
 
 // 1. Autentikasi pengguna
 Route::middleware('throttle:5,1')->group(function () {
@@ -36,6 +46,9 @@ Route::middleware('auth:sanctum')->group(function () {
     // Akun pengguna
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
+    Route::get('/profile', [ProfileController::class, 'profile']);
+    Route::get('/progress', [ProfileController::class, 'progress']);
+    Route::get('/daily-streak', [DailyStreakController::class, 'show']);
 
     // Profil pengguna
     Route::get('/profile', [ProfileController::class, 'show']);
@@ -51,6 +64,7 @@ Route::middleware('auth:sanctum')->group(function () {
         '/materials/{material}/complete',
         [MaterialProgressController::class, 'complete']
     )->whereNumber('material');
+ feature/crud-admin
 
     // Ringkasan progres materi
     Route::get(
@@ -121,6 +135,36 @@ Route::get('/leaderboard', [LeaderboardController::class, 'index']);
 // 3. Konten pembelajaran publik
 
 // Daftar kategori
+=======
+        // Quiz
+    Route::get('/subjects/{subject}/modules', [QuizController::class, 'modules'])
+        ->whereNumber('subject');
+
+    Route::post('/modules/{module}/attempts', [QuizController::class, 'startAttempt'])
+        ->whereNumber('module');
+
+    Route::post('/attempts/{attempt}/answers', [QuizController::class, 'submitAnswer'])
+        ->whereNumber('attempt');
+
+    Route::post('/attempts/{attempt}/finish', [QuizController::class, 'finish'])
+        ->whereNumber('attempt');
+
+    Route::get('/attempts/{attempt}/review', [QuizController::class, 'review'])
+        ->whereNumber('attempt');
+});
+
+// Konten pembelajaran publik
+// Konten pembelajaran publik
+Route::get('/categories', [CategoryController::class, 'index']);
+
+Route::get(
+    '/categories/{category}/subjects',
+    [SubjectController::class, 'index']
+)->whereNumber('category');
+
+// Konten materi membutuhkan login agar status progres pengguna terbaca
+// Konten pembelajaran publik
+ development
 Route::get('/categories', [CategoryController::class, 'index']);
 
 // Daftar bidang berdasarkan kategori
