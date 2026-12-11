@@ -52,27 +52,14 @@ class AttemptModel {
 
 class AnswerResultModel {
   final bool isCorrect;
-  final int correctOptionId;
-
-  /// Alasan kenapa jawaban yang BENAR itu benar.
-  final String explanation;
-
-  /// Alasan kenapa pilihan yang DIPILIH pengguna benar/salah
-  /// (kosong jika server tidak mengirimnya).
-  final String chosenExplanation;
 
   const AnswerResultModel({
     required this.isCorrect,
-    required this.correctOptionId,
-    required this.explanation,
-    this.chosenExplanation = '',
   });
 
-  factory AnswerResultModel.fromJson(Map<String, dynamic> j) => AnswerResultModel(
+  factory AnswerResultModel.fromJson(Map<String, dynamic> j) =>
+      AnswerResultModel(
         isCorrect: toBool(j['is_correct']),
-        correctOptionId: toInt(j['correct_option_id']),
-        explanation: j['explanation'] as String? ?? '',
-        chosenExplanation: j['chosen_explanation'] as String? ?? '',
       );
 }
 
@@ -83,6 +70,8 @@ class AttemptResultModel {
   final int scorePercent;
   final int xpAwarded;
   final int coinsAwarded;
+  final bool checkInRecorded;
+  final String? checkInError;
 
   /// false jika modul ini sudah pernah diselesaikan (tidak ada hadiah lagi).
   final bool rewardGiven;
@@ -95,9 +84,12 @@ class AttemptResultModel {
     required this.xpAwarded,
     required this.coinsAwarded,
     required this.rewardGiven,
+    this.checkInRecorded = false,
+    this.checkInError,
   });
 
-  factory AttemptResultModel.fromJson(Map<String, dynamic> j) => AttemptResultModel(
+  factory AttemptResultModel.fromJson(Map<String, dynamic> j) =>
+      AttemptResultModel(
         attemptId: toInt(j['attempt_id']),
         correctCount: toInt(j['correct_count']),
         totalQuestions: toInt(j['total_questions']),
@@ -105,6 +97,8 @@ class AttemptResultModel {
         xpAwarded: toInt(j['xp_awarded']),
         coinsAwarded: toInt(j['coins_awarded']),
         rewardGiven: toBool(j['reward_given']),
+        checkInRecorded: toBool(j['check_in_recorded']),
+        checkInError: j['check_in_error'] as String?,
       );
 }
 
@@ -124,7 +118,8 @@ class ReviewOptionModel {
     this.reason = '',
   });
 
-  factory ReviewOptionModel.fromJson(Map<String, dynamic> j) => ReviewOptionModel(
+  factory ReviewOptionModel.fromJson(Map<String, dynamic> j) =>
+      ReviewOptionModel(
         label: j['label'] as String? ?? '',
         text: j['text'] as String? ?? '',
         isCorrect: toBool(j['is_correct']),

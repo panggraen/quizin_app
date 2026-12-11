@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -16,12 +15,14 @@ import 'package:quizin_app/providers/streak_provider.dart';
 
 import 'package:quizin_app/services/auth_service.dart';
 import 'package:quizin_app/services/api_auth_service.dart';
-import 'package:quizin_app/services/mock/mock_backend.dart';
 
 import 'package:quizin_app/services/api_content_service.dart';
 import 'package:quizin_app/services/material_service.dart';
 import 'package:quizin_app/services/api_profile_service.dart';
+import 'package:quizin_app/services/api_shop_service.dart';
 import 'package:quizin_app/services/api_quiz_service.dart';
+import 'package:quizin_app/services/api_streak_service.dart';
+import 'package:quizin_app/services/shop_service.dart';
 
 class QuizinApp extends StatelessWidget {
   const QuizinApp({super.key});
@@ -30,61 +31,42 @@ class QuizinApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        // Fitur lain sementara menggunakan MockBackend.
-        Provider<MockBackend>(
-          create: (_) => MockBackend(),
-        ),
-
-        // Autentikasi utama menggunakan API Laravel.
         Provider<AuthService>(
           create: (_) => ApiAuthService(),
         ),
-
         Provider<ContentService>(
           create: (_) => ApiContentService(),
         ),
-
-        ChangeNotifierProvider(
-          create: (context) => AuthProvider(
-            context.read<AuthService>(),
-            context.read<MockBackend>(),
-          ),
+        Provider<ShopService>(
+          create: (_) => ApiShopService(),
         ),
-
         ChangeNotifierProvider(
-          create: (context) => ProfileProvider(
-            ApiProfileService(
-              fallback: context.read<MockBackend>(),
-            ),
-          ),
+          create: (context) => AuthProvider(context.read<AuthService>()),
         ),
-
+        ChangeNotifierProvider(
+          create: (_) => ProfileProvider(ApiProfileService()),
+        ),
         ChangeNotifierProvider(
           create: (context) => MaterialProvider(
             context.read<ContentService>(),
           ),
         ),
-
         ChangeNotifierProvider(
           create: (context) => QuizProvider(
             ApiQuizService(),
           ),
         ),
-
         ChangeNotifierProvider(
-          create: (context) => ShopProvider(
-            context.read<MockBackend>(),
+          create: (context) => ShopProvider(context.read<ShopService>()),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => StreakProvider(
+            ApiStreakService(),
           ),
         ),
-
-        ChangeNotifierProvider(
-          create: (_) => StreakProvider(),
-        ),
-
         ChangeNotifierProvider(
           create: (_) => SettingsProvider(),
         ),
-
         ChangeNotifierProvider(
           create: (_) => ShellNav(),
         ),

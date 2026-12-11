@@ -52,7 +52,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                 isEmpty: (d) => d.isEmpty,
                 emptyMessage: 'Belum ada peringkat.',
                 builder: (context, entries) {
-                  final me = entries.firstWhere((e) => e.isMe, orElse: () => entries.first);
+                  final me = entries.where((entry) => entry.isMe).toList();
                   final top = entries.take(3).toList();
                   final rest = entries.skip(3).toList();
                   return Column(
@@ -76,7 +76,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                             children: [
                               for (final e in rest) LeaderboardCard(entry: e),
                               // Jika pengguna ada di podium, barisnya tetap ditampilkan di bawah agar mudah ditemukan.
-                              if (me.rank <= 3) LeaderboardCard(entry: me),
+                              if (me.isNotEmpty && me.first.rank <= 3)
+                                LeaderboardCard(entry: me.first),
                             ],
                           ),
                         ),

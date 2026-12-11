@@ -1,10 +1,12 @@
 <?php
+
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Subject;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 
 class SubjectController extends Controller
 {
@@ -17,13 +19,14 @@ class SubjectController extends Controller
         $subjects = Subject::query()
             ->where('category_id', $categoryData->id)
             ->where('is_active', true)
-            ->withCount([
-                'materials as materials_total' => function ($query) {
-                    $query->where('is_published', true);
-                },
-            ])
             ->orderBy('sort_order')
             ->orderBy('id')
+            ->addSelect([
+                'materials_total' => DB::table('materials')
+                    ->selectRaw('COUNT(*)')
+                    ->whereColumn('materials.subject_id', 'subjects.id')
+                    ->where('materials.is_published', true),
+            ])
             ->get();
 
         return response()->json([

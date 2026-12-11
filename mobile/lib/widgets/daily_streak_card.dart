@@ -43,7 +43,7 @@ class DailyStreakCard extends StatelessWidget {
   ];
 
   static const String fireAsset = 'assets/fire.png';
-  static const double _maxCircle = 30;
+  static const double _maxCircle = 34;
 
   /// Keadaan tiap hari dalam minggu berjalan. Tanpa data asli, hanya "hari ini"
   /// yang ditandai; hari lain netral (tidak diklaim terlewat atau tercentang).
@@ -69,11 +69,11 @@ class DailyStreakCard extends StatelessWidget {
     final d = data;
     final ready = status == StreakStatus.ready && d != null;
     final states = dayStates(d, fallbackToday);
-    final countText = ready ? '${d!.currentStreak} Hari' : '– Hari';
+    final countText = ready ? '${d.currentStreak} Hari' : '– Hari';
 
     final card = Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
       decoration: BoxDecoration(
         color: dark ? AppColors.darkSurface : const Color(0xFFF2F7FF),
         borderRadius: BorderRadius.circular(AppSizes.radius),

@@ -20,16 +20,27 @@ class QuizProvider extends ChangeNotifier {
   String? error;
 
   QuestionModel get currentQuestion => attempt!.questions[index];
-  bool get isLast => attempt != null && index == attempt!.questions.length - 1;
+  bool get isLast =>
+      attempt != null &&
+      !attempt!.questions
+          .skip(index + 1)
+          .any((question) => question.selectedOptionId == null);
 
-  Future<List<QuizModuleModel>> modules(int subjectId) => _service.modules(subjectId);
-  Future<List<ReviewItemModel>> review(int attemptId) => _service.review(attemptId);
+  Future<List<QuizModuleModel>> modules(int subjectId, {int? materialId}) =>
+      _service.modules(subjectId, materialId: materialId);
+  Future<List<ReviewItemModel>> review(int attemptId) =>
+      _service.review(attemptId);
 
   Future<void> start(int moduleId) async {
     attempt = await _service.startAttempt(moduleId);
-    outcomes = List<bool?>.filled(attempt!.questions.length, null);
-    index = 0;
-    selectedOptionId = null;
+    outcomes = [
+      for (final question in attempt!.questions)
+        question.selectedOptionId == null ? null : question.isCorrect,
+    ];
+    index = attempt!.questions
+        .indexWhere((question) => question.selectedOptionId == null);
+    if (index < 0) index = 0;
+    selectedOptionId = currentQuestion.selectedOptionId;
     lastResult = null;
     result = null;
     error = null;
@@ -44,10 +55,13 @@ class QuizProvider extends ChangeNotifier {
     error = null;
     notifyListeners();
     try {
-      lastResult = await _service.submitAnswer(attempt!.attemptId, currentQuestion.id, optionId);
+      lastResult = await _service.submitAnswer(
+          attempt!.attemptId, currentQuestion.id, optionId);
       outcomes[index] = lastResult!.isCorrect;
       return true;
-    } catch (e) {
+    } catch (e, stackTrace) {
+      debugPrint('ERROR QUIZ ANSWER: $e');
+      debugPrintStack(stackTrace: stackTrace);
       selectedOptionId = null;
       error = errorMessage(e);
       return false;
@@ -59,8 +73,13 @@ class QuizProvider extends ChangeNotifier {
 
   void next() {
     if (attempt == null || isLast) return;
-    index++;
-    selectedOptionId = null;
+    final nextIndex = attempt!.questions.indexWhere(
+      (question) => question.selectedOptionId == null,
+      index + 1,
+    );
+    if (nextIndex < 0) return;
+    index = nextIndex;
+    selectedOptionId = currentQuestion.selectedOptionId;
     lastResult = null;
     notifyListeners();
   }
@@ -73,7 +92,9 @@ class QuizProvider extends ChangeNotifier {
     try {
       result = await _service.finish(attempt!.attemptId);
       return true;
-    } catch (e) {
+    } catch (e, stackTrace) {
+      debugPrint('ERROR QUIZ FINISH: $e');
+      debugPrintStack(stackTrace: stackTrace);
       error = errorMessage(e);
       return false;
     } finally {

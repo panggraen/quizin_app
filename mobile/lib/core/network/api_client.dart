@@ -1,4 +1,3 @@
-
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -20,6 +19,24 @@ class ApiClient {
     String? token,
   }) async {
     final response = await _client.post(
+      _uri(endpoint),
+      headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+        if (token != null) 'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode(body ?? {}),
+    );
+
+    return _handleResponse(response);
+  }
+
+  Future<Map<String, dynamic>> patch(
+    String endpoint, {
+    Map<String, dynamic>? body,
+    String? token,
+  }) async {
+    final response = await _client.patch(
       _uri(endpoint),
       headers: {
         'Accept': 'application/json',

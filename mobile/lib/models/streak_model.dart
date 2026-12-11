@@ -5,7 +5,7 @@ import 'package:quizin_app/models/json_utils.dart';
 /// Semua nilai berasal dari server. Aplikasi tidak menghitung streak sendiri
 /// dan tidak mengisi angka contoh.
 ///
-/// Bentuk JSON (kontrak usulan, backend belum ada):
+/// Bentuk data setelah dipetakan dari respons mingguan backend:
 /// {
 ///   "current_streak": 3,
 ///   "today": "2026-11-18",                       // tanggal hari ini di Asia/Jakarta

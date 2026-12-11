@@ -6,6 +6,7 @@ import 'package:quizin_app/features/quiz/quiz_result_screen.dart';
 import 'package:quizin_app/models/question_model.dart';
 import 'package:quizin_app/providers/profile_provider.dart';
 import 'package:quizin_app/providers/quiz_provider.dart';
+import 'package:quizin_app/providers/streak_provider.dart';
 import 'package:quizin_app/widgets/primary_button.dart';
 import 'package:quizin_app/widgets/screen_scaffold.dart';
 import 'package:quizin_app/widgets/state_widgets.dart';
@@ -18,10 +19,15 @@ class QuizPlayScreen extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Keluar dari kuis?'),
-        content: const Text('Kuis dianggap belum selesai, tanpa hadiah, dan akan dimulai dari awal.'),
+        content: const Text(
+            'Kuis dianggap belum selesai, tanpa hadiah, dan akan dimulai dari awal.'),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Lanjut kuis')),
-          TextButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Keluar')),
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Lanjut kuis')),
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('Keluar')),
         ],
       ),
     );
@@ -30,7 +36,9 @@ class QuizPlayScreen extends StatelessWidget {
   Future<void> _answer(BuildContext context, int optionId) async {
     final quiz = context.read<QuizProvider>();
     final ok = await quiz.answer(optionId);
-    if (!ok && context.mounted && quiz.error != null) showMessage(context, quiz.error!);
+    if (!ok && context.mounted && quiz.error != null) {
+      showMessage(context, quiz.error!);
+    }
   }
 
   Future<void> _next(BuildContext context) async {
@@ -45,7 +53,22 @@ class QuizPlayScreen extends StatelessWidget {
       showMessage(context, quiz.error ?? 'Gagal menyelesaikan kuis.');
       return;
     }
+    ScaffoldMessenger.of(context).clearSnackBars();
+    if (quiz.result?.checkInError case final checkInError?) {
+      showMessage(
+        context,
+        'Kuis selesai, tetapi check-in gagal disimpan: $checkInError',
+      );
+    } else if (quiz.result?.checkInRecorded == true) {
+      showMessage(
+        context,
+        'Yeay! Daily Streak kamu berhasil tercatat hari ini!',
+      );
+    }
+
     context.read<ProfileProvider>().load();
+    context.read<StreakProvider>().load();
+
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => const QuizResultScreen()),
     );
@@ -106,7 +129,8 @@ class QuizPlayScreen extends StatelessWidget {
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                     children: [
-                      _TopBar(number: quiz.index + 1, total: total, onBack: leave),
+                      _TopBar(
+                          number: quiz.index + 1, total: total, onBack: leave),
                       const SizedBox(height: 14),
                       _Segments(outcomes: quiz.outcomes, current: quiz.index),
                       const SizedBox(height: 18),
@@ -117,39 +141,79 @@ class QuizPlayScreen extends StatelessWidget {
                           color: AppColors.surface(context),
                           borderRadius: BorderRadius.circular(28),
                           boxShadow: const [
-                            BoxShadow(color: Color(0x1A0B1F5B), blurRadius: 12, offset: Offset(0, 4)),
+                            BoxShadow(
+                                color: Color(0x1A0B1F5B),
+                                blurRadius: 12,
+                                offset: Offset(0, 4)),
                           ],
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: dark
+                                        ? const Color(0xFF243B7A)
+                                        : const Color(0xFFEAF2FF),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Text(
+                                    'PERTANYAAN ${quiz.index + 1}',
+                                    style: const TextStyle(
+                                      color: AppColors.primary,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 0.4,
+                                    ),
+                                  ),
+                                ),
+                                const Spacer(),
+                                Icon(
+                                  Icons.touch_app_rounded,
+                                  size: 16,
+                                  color: AppColors.muted.withValues(alpha: 0.8),
+                                ),
+                                const SizedBox(width: 4),
+                                const Text(
+                                  'Pilih satu jawaban',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.muted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
                             Text(question.text,
-                                textAlign: TextAlign.center,
+                                textAlign: TextAlign.left,
                                 style: TextStyle(
-                                    fontSize: 18,
-                                    height: 1.35,
+                                    fontSize: 19,
+                                    height: 1.45,
                                     fontWeight: FontWeight.w800,
                                     color: AppColors.accent(context))),
-                            const SizedBox(height: 20),
-                            for (final opt in question.options)
+                            const SizedBox(height: 22),
+                            for (var i = 0; i < question.options.length; i++)
                               Padding(
                                 padding: const EdgeInsets.only(bottom: 10),
                                 child: _OptionTile(
-                                  option: opt,
+                                  option: question.options[i],
+                                  label: String.fromCharCode(65 + i),
                                   selectedId: quiz.selectedOptionId,
-                                  correctId: quiz.lastResult?.correctOptionId,
+                                  selectedIsCorrect:
+                                      answered ? quiz.lastResult!.isCorrect : null,
                                   locked: answered || quiz.submitting,
-                                  onTap: () => _answer(context, opt.id),
+                                  onTap: () => _answer(
+                                    context,
+                                    question.options[i].id,
+                                  ),
                                 ),
                               ),
-                            if (answered) ...[
-                              const SizedBox(height: 2),
-                              _FeedbackCard(
-                                isCorrect: quiz.lastResult!.isCorrect,
-                                explanation: quiz.lastResult!.explanation,
-                                chosenExplanation: quiz.lastResult!.chosenExplanation,
-                              ),
-                            ],
                             const SizedBox(height: 14),
                             PrimaryButton(
                               label: quiz.isLast ? 'Selesai' : 'Selanjutnya',
@@ -173,7 +237,8 @@ class QuizPlayScreen extends StatelessWidget {
 
 /// Baris atas: tombol kembali, "Pertanyaan N", dan penanda N/total.
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.number, required this.total, required this.onBack});
+  const _TopBar(
+      {required this.number, required this.total, required this.onBack});
 
   final int number;
   final int total;
@@ -193,7 +258,8 @@ class _TopBar extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: Colors.white54, width: 1.5),
             ),
-            child: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 22),
+            child: const Icon(Icons.arrow_back_rounded,
+                color: Colors.white, size: 22),
           ),
         ),
         const SizedBox(width: 14),
@@ -201,7 +267,10 @@ class _TopBar extends StatelessWidget {
           child: Text('Pertanyaan $number',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white)),
+              style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white)),
         ),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -210,7 +279,10 @@ class _TopBar extends StatelessWidget {
             border: Border.all(color: Colors.white54, width: 1.5),
           ),
           child: Text('$number/$total',
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
+              style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white)),
         ),
       ],
     );
@@ -238,7 +310,8 @@ class _Segments extends StatelessWidget {
                 color: switch (outcomes[i]) {
                   true => const Color(0xFF2EBD6B),
                   false => const Color(0xFFEF3B34),
-                  null => Colors.white.withValues(alpha: i == current ? 0.95 : 0.35),
+                  null =>
+                    Colors.white.withValues(alpha: i == current ? 0.95 : 0.35),
                 },
               ),
             ),
@@ -248,75 +321,20 @@ class _Segments extends StatelessWidget {
   }
 }
 
-/// Pembahasan singkat setelah menjawab. Warna benar/salah sudah tampak pada
-/// pilihan jawaban, jadi di sini hanya alasannya.
-class _FeedbackCard extends StatelessWidget {
-  const _FeedbackCard({
-    required this.isCorrect,
-    required this.explanation,
-    required this.chosenExplanation,
-  });
-
-  final bool isCorrect;
-  final String explanation;
-  final String chosenExplanation;
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = isCorrect ? AppColors.green : AppColors.red;
-    final textColor = AppColors.text(context);
-
-    Widget section(String title, String body, Color color) => Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: color)),
-              const SizedBox(height: 2),
-              Text(body, style: TextStyle(fontSize: 13, height: 1.45, color: textColor)),
-            ],
-          ),
-        );
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
-      decoration: BoxDecoration(
-        color: Color.alphaBlend(accent.withValues(alpha: 0.08), AppColors.surface(context)),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: accent.withValues(alpha: 0.6)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(isCorrect ? 'Jawabanmu benar!' : 'Jawabanmu kurang tepat',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: accent)),
-          const SizedBox(height: 8),
-          if (!isCorrect && chosenExplanation.isNotEmpty)
-            section('Kenapa jawabanmu salah', chosenExplanation, AppColors.red),
-          section(
-            isCorrect ? 'Kenapa jawabanmu benar' : 'Kenapa ini jawaban yang benar',
-            explanation,
-            AppColors.green,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _OptionTile extends StatelessWidget {
   const _OptionTile({
     required this.option,
+    required this.label,
     required this.selectedId,
-    required this.correctId,
+    required this.selectedIsCorrect,
     required this.locked,
     required this.onTap,
   });
 
   final OptionModel option;
+  final String label;
   final int? selectedId;
-  final int? correctId;
+  final bool? selectedIsCorrect;
   final bool locked;
   final VoidCallback onTap;
 
@@ -324,23 +342,36 @@ class _OptionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = AppColors.isDark(context);
     final isSelected = selectedId == option.id;
-    final revealed = correctId != null;
-    final isCorrect = revealed && option.id == correctId;
-    final isWrong = revealed && isSelected && !isCorrect;
+    final isCorrect = isSelected && selectedIsCorrect == true;
+    final isWrong = isSelected && selectedIsCorrect == false;
 
     Color border = dark ? const Color(0xFF3A4A7A) : const Color(0xFFD5DCEB);
     Color fill = AppColors.surface(context);
     if (isCorrect) {
       border = AppColors.green;
-      fill = const Color(0xFFE3F8E9);
+      fill = Color.alphaBlend(
+        AppColors.green.withValues(alpha: 0.12),
+        AppColors.surface(context),
+      );
     } else if (isWrong) {
-      border = const Color(0xFFF08A86);
-      fill = const Color(0xFFFFE6E5);
+      border = AppColors.red;
+      fill = Color.alphaBlend(
+        AppColors.red.withValues(alpha: 0.10),
+        AppColors.surface(context),
+      );
     } else if (isSelected) {
       border = AppColors.primary;
-      fill = const Color(0xFFEAF2FF);
+      fill = Color.alphaBlend(
+        AppColors.primary.withValues(alpha: 0.10),
+        AppColors.surface(context),
+      );
     }
-    final textColor = (isCorrect || isWrong) ? AppColors.navy : AppColors.text(context);
+    final textColor = AppColors.text(context);
+    final labelColor = isCorrect
+        ? AppColors.green
+        : isWrong || isSelected
+            ? AppColors.primary
+            : AppColors.muted;
 
     return Material(
       color: fill,
@@ -355,7 +386,34 @@ class _OptionTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
           child: Row(
             children: [
-              Expanded(child: Text(option.text, style: TextStyle(fontSize: 15, color: textColor))),
+              Container(
+                width: 34,
+                height: 34,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: labelColor.withValues(alpha: dark ? 0.18 : 0.10),
+                  shape: BoxShape.circle,
+                ),
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: labelColor,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  option.text,
+                  style: TextStyle(
+                    fontSize: 15,
+                    height: 1.35,
+                    color: textColor,
+                  ),
+                ),
+              ),
               if (isCorrect) _badge(Icons.check_rounded, AppColors.green),
               if (isWrong) _badge(Icons.close_rounded, AppColors.red),
             ],

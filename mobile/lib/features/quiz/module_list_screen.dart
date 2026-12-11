@@ -16,9 +16,11 @@ import 'package:quizin_app/widgets/screen_scaffold.dart';
 /// Langkah 3 alur kuis: jalur 10 modul kuis sebuah bidang.
 /// Ketuk node: terkunci -> pesan; selain itu -> langsung mulai kuis modul itu.
 class ModuleListScreen extends StatefulWidget {
-  const ModuleListScreen({super.key, required this.subject, this.isTab = false});
+  const ModuleListScreen(
+      {super.key, required this.subject, this.materialId, this.isTab = false});
 
   final SubjectModel subject;
+  final int? materialId;
 
   /// true = dipakai sebagai tab Kuis (tanpa tombol kembali di layar lebar).
   final bool isTab;
@@ -45,7 +47,9 @@ class _ModuleListScreenState extends State<ModuleListScreen> {
     super.dispose();
   }
 
-  void _load() => _future = context.read<QuizProvider>().modules(widget.subject.id);
+  void _load() => _future = context
+      .read<QuizProvider>()
+      .modules(widget.subject.id, materialId: widget.materialId);
 
   /// Gulir sekali ke modul yang sedang aktif (modul 1 ada di paling bawah).
   void _scrollToCurrent(int idx, int n) {
@@ -53,7 +57,8 @@ class _ModuleListScreenState extends State<ModuleListScreen> {
     _positioned = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scroll.hasClients) return;
-      final target = ModuleMap.centerY(idx, n) - _scroll.position.viewportDimension / 2;
+      final target =
+          ModuleMap.centerY(idx, n) - _scroll.position.viewportDimension / 2;
       _scroll.jumpTo(target.clamp(0.0, _scroll.position.maxScrollExtent));
     });
   }
@@ -64,7 +69,8 @@ class _ModuleListScreenState extends State<ModuleListScreen> {
     try {
       await context.read<QuizProvider>().start(module.id);
       if (!mounted) return;
-      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const QuizPlayScreen()));
+      await Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => const QuizPlayScreen()));
       if (mounted) setState(_load);
     } catch (e) {
       if (mounted) showMessage(context, errorMessage(e));
@@ -75,7 +81,8 @@ class _ModuleListScreenState extends State<ModuleListScreen> {
 
   void _onSelect(QuizModuleModel m) {
     if (m.isLocked) {
-      showMessage(context, 'Modul ${m.moduleNumber} terkunci. Selesaikan modul sebelumnya dulu.');
+      showMessage(context,
+          'Modul ${m.moduleNumber} terkunci. Selesaikan modul sebelumnya dulu.');
       return;
     }
     _confirmStart(m);
@@ -84,7 +91,8 @@ class _ModuleListScreenState extends State<ModuleListScreen> {
   Future<void> _confirmStart(QuizModuleModel m) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (_) => _StartQuizDialog(subjectName: widget.subject.name, module: m),
+      builder: (_) =>
+          _StartQuizDialog(subjectName: widget.subject.name, module: m),
     );
     if (ok == true && mounted) await _start(m);
   }
@@ -111,7 +119,8 @@ class _ModuleListScreenState extends State<ModuleListScreen> {
               height: 140,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: Colors.white.withOpacity(0.08), width: 20),
+                border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.08), width: 20),
               ),
             ),
           ),
@@ -121,7 +130,11 @@ class _ModuleListScreenState extends State<ModuleListScreen> {
               alignment: Alignment.centerLeft,
               child: const Text(
                 'Selesaikan setiap kuis\ndan kumpulkan bintang!',
-                style: TextStyle(color: Colors.white, fontSize: 14, height: 1.3, fontWeight: FontWeight.w800),
+                style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    height: 1.3,
+                    fontWeight: FontWeight.w800),
               ),
             ),
           ),
@@ -132,13 +145,15 @@ class _ModuleListScreenState extends State<ModuleListScreen> {
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                const Icon(Icons.assignment_rounded, size: 60, color: Colors.white),
+                const Icon(Icons.assignment_rounded,
+                    size: 60, color: Colors.white),
                 Positioned(
                   right: -10,
                   bottom: -2,
                   child: Transform.rotate(
                     angle: 0.5,
-                    child: const Icon(Icons.edit_rounded, size: 28, color: Color(0xFFFFC531)),
+                    child: const Icon(Icons.edit_rounded,
+                        size: 28, color: Color(0xFFFFC531)),
                   ),
                 ),
               ],
@@ -173,8 +188,10 @@ class _ModuleListScreenState extends State<ModuleListScreen> {
                 isEmpty: (d) => d.isEmpty,
                 emptyMessage: 'Belum ada modul kuis untuk bidang ini.',
                 builder: (context, data) {
-                  final modules = [...data]..sort((a, b) => a.moduleNumber.compareTo(b.moduleNumber));
-                  var current = modules.indexWhere((m) => !m.isLocked && !m.isCompleted);
+                  final modules = [...data]
+                    ..sort((a, b) => a.moduleNumber.compareTo(b.moduleNumber));
+                  var current =
+                      modules.indexWhere((m) => !m.isLocked && !m.isCompleted);
                   if (current < 0) current = modules.length - 1;
                   _scrollToCurrent(current, modules.length);
                   return SingleChildScrollView(
@@ -190,6 +207,7 @@ class _ModuleListScreenState extends State<ModuleListScreen> {
     );
   }
 }
+
 /// Konfirmasi sebelum kuis dimulai.
 class _StartQuizDialog extends StatelessWidget {
   const _StartQuizDialog({required this.subjectName, required this.module});
@@ -230,7 +248,8 @@ class _StartQuizDialog extends StatelessWidget {
                             shape: BoxShape.circle,
                             color: Color(0xFFE3EEFF),
                           ),
-                          child: const Icon(Icons.sports_esports_rounded, size: 52, color: _blue),
+                          child: const Icon(Icons.sports_esports_rounded,
+                              size: 52, color: _blue),
                         ),
                         Positioned(right: 2, top: 0, child: _spark(-0.9)),
                         Positioned(right: -6, top: 14, child: _spark(-0.35)),
@@ -241,17 +260,25 @@ class _StartQuizDialog extends StatelessWidget {
                   const SizedBox(height: 12),
                   Text(repeat ? 'Ulangi Kuis?' : 'Mulai Kuis?',
                       style: TextStyle(
-                          fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.accent(context))),
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.accent(context))),
                   const SizedBox(height: 12),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
                     decoration: BoxDecoration(
-                      color: dark ? const Color(0xFF243B7A) : const Color(0xFFE3EEFF),
+                      color: dark
+                          ? const Color(0xFF243B7A)
+                          : const Color(0xFFE3EEFF),
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    child: Text('Kuis $subjectName \u2014 Level ${module.moduleNumber}',
+                    child: Text(
+                        'Kuis $subjectName \u2014 Level ${module.moduleNumber}',
                         style: TextStyle(
-                            fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.accent(context))),
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.accent(context))),
                   ),
                   const SizedBox(height: 10),
                   Text(
@@ -259,7 +286,8 @@ class _StartQuizDialog extends StatelessWidget {
                         ? 'Nilai terbaikmu ${module.bestScore ?? 0}%. Siap mencoba lagi?'
                         : 'Sudah siap menguji pengetahuanmu?',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 14, color: AppColors.muted),
+                    style:
+                        const TextStyle(fontSize: 14, color: AppColors.muted),
                   ),
                   const SizedBox(height: 22),
                   SizedBox(
@@ -273,7 +301,8 @@ class _StartQuizDialog extends StatelessWidget {
                         shape: const StadiumBorder(),
                       ),
                       child: const Text('Mulai Sekarang',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                          style: TextStyle(
+                              fontSize: 15, fontWeight: FontWeight.w700)),
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -288,7 +317,8 @@ class _StartQuizDialog extends StatelessWidget {
                         shape: const StadiumBorder(),
                       ),
                       child: const Text('Nanti Saja',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                          style: TextStyle(
+                              fontSize: 15, fontWeight: FontWeight.w700)),
                     ),
                   ),
                 ],
@@ -300,7 +330,8 @@ class _StartQuizDialog extends StatelessWidget {
               child: IconButton(
                 tooltip: 'Tutup',
                 onPressed: () => Navigator.of(context).pop(false),
-                icon: Icon(Icons.close_rounded, color: AppColors.accent(context)),
+                icon:
+                    Icon(Icons.close_rounded, color: AppColors.accent(context)),
               ),
             ),
           ],

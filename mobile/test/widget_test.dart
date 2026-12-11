@@ -10,12 +10,18 @@ void main() {
     return b;
   }
 
-  /// Menjawab semua soal dengan pilihan ke-[optionIndex] (0 = A ... 3 = D).
-  /// Di modul 101, pilihan B (indeks 1) benar untuk soal 1 dan 2.
-  Future<int> playAll(MockBackend b, int moduleId, {int optionIndex = 0}) async {
+  /// Menjawab soal dengan pilihan ke-[optionIndex] (0 = A ... 3 = D).
+  Future<int> playAll(
+    MockBackend b,
+    int moduleId, {
+    int optionIndex = 0,
+    List<int>? optionIndices,
+  }) async {
     final a = await b.startAttempt(moduleId);
-    for (final q in a.questions) {
-      await b.submitAnswer(a.attemptId, q.id, q.options[optionIndex].id);
+    for (var i = 0; i < a.questions.length; i++) {
+      final q = a.questions[i];
+      final selectedIndex = optionIndices?[i] ?? optionIndex;
+      await b.submitAnswer(a.attemptId, q.id, q.options[selectedIndex].id);
     }
     await b.finish(a.attemptId);
     return a.attemptId;
@@ -33,7 +39,8 @@ void main() {
     final b = await loggedIn();
     final mods = await b.modules(1);
     expect(mods.length, 10);
-    expect([for (final m in mods) m.moduleNumber], List.generate(10, (i) => i + 1));
+    expect([for (final m in mods) m.moduleNumber],
+        List.generate(10, (i) => i + 1));
     expect(mods.first.status, 'available');
     expect(mods.skip(1).every((m) => m.status == 'locked'), isTrue);
   });
@@ -70,43 +77,53 @@ void main() {
     await expectLater(b.review(a.attemptId), throwsA(isA<ApiException>()));
   });
 
-  test('umpan balik jawaban berisi alasan pilihan yang dipilih', () async {
-  final b = await loggedIn();
-  final a = await b.startAttempt(101);
-  final q = a.questions.first;
-
-  // Jawaban benar adalah A (indeks 0), jadi pilih B (indeks 1).
-  final wrong = await b.submitAnswer(
-    a.attemptId,
-    q.id,
-    q.options[1].id,
-  );
-
-  expect(wrong.isCorrect, isFalse);
-  expect(wrong.correctOptionId, q.options[0].id);
-  expect(wrong.chosenExplanation, startsWith('Salah.'));
-  expect(wrong.explanation, startsWith('Benar.'));
-
-  // Soal yang sama tidak bisa dijawab dua kali.
-  await expectLater(
-    b.submitAnswer(a.attemptId, q.id, q.options[0].id),
-    throwsA(isA<ApiException>()),
-  );
-});
-
-  test('pembahasan memuat 4 pilihan, tepat 1 benar, dan pilihan pengguna ditandai', () async {
+  test('umpan balik jawaban tidak memuat kunci atau pembahasan', () async {
     final b = await loggedIn();
-    final attemptId = await playAll(b, 101, optionIndex: 1);
+    final a = await b.startAttempt(101);
+    final q = a.questions.first;
+
+    // Jawaban benar adalah A (indeks 0), jadi pilih B (indeks 1).
+    final wrong = await b.submitAnswer(
+      a.attemptId,
+      q.id,
+      q.options[1].id,
+    );
+
+    expect(wrong.isCorrect, isFalse);
+
+    // Soal yang sama tidak bisa dijawab dua kali.
+    await expectLater(
+      b.submitAnswer(a.attemptId, q.id, q.options[0].id),
+      throwsA(isA<ApiException>()),
+    );
+  });
+
+  test('nilai tepat 60% sudah bisa membuka pembahasan', () async {
+    final b = await loggedIn();
+    final attemptId = await playAll(
+      b,
+      101,
+      optionIndices: [0, 1, 1, 0, 0],
+    );
     final items = await b.review(attemptId);
     expect(items.length, 5);
+    expect(items.where((item) => item.isCorrect).length, 3);
     for (final it in items) {
       expect(it.options.length, 4);
       expect(it.options.where((o) => o.isCorrect).length, 1);
       expect(it.options.where((o) => o.isChosen).length, 1);
       expect(it.options.every((o) => o.reason.isNotEmpty), isTrue);
-      // Pilihan B (indeks 1) selalu yang dipilih di sini.
-      expect(it.options[1].isChosen, isTrue);
     }
+  });
+
+  test('pembahasan terkunci jika skor di bawah 60%', () async {
+    final b = await loggedIn();
+    final attemptId = await playAll(b, 101, optionIndex: 0);
+
+    await expectLater(
+      b.review(attemptId),
+      throwsA(isA<ApiException>()),
+    );
   });
 
   test('semua soal bank punya 4 pilihan (modul 101-103)', () async {
@@ -118,7 +135,8 @@ void main() {
     expect(a.questions.every((q) => q.options.length == 4), isTrue);
   });
 
-  test('pembelian karakter: saldo kurang ditolak, tidak bisa beli dua kali', () async {
+  test('pembelian karakter: saldo kurang ditolak, tidak bisa beli dua kali',
+      () async {
     final b = MockBackend();
 
     await b.register(

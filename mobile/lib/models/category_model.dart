@@ -10,6 +10,7 @@ class CategoryModel {
   final int sortOrder;
   final int materialsDone;
   final int materialsTotal;
+  final int quizzesTotal;
   final int? subjectsTotal;
 
   const CategoryModel({
@@ -21,6 +22,7 @@ class CategoryModel {
     this.sortOrder = 0,
     this.materialsDone = 0,
     this.materialsTotal = 0,
+    this.quizzesTotal = 0,
     this.subjectsTotal,
   });
 
@@ -34,6 +36,7 @@ class CategoryModel {
       sortOrder: toInt(j['sort_order']),
       materialsDone: toInt(j['materials_done']),
       materialsTotal: toInt(j['materials_total']),
+      quizzesTotal: toInt(j['quizzes_total']),
       subjectsTotal: j['subjects_total'] == null
           ? null
           : toInt(j['subjects_total']),

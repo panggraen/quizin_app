@@ -1,9 +1,9 @@
 <?php
+
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Material;
-use App\Models\UserStat;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -23,8 +23,10 @@ class MaterialProgressController extends Controller
             ->findOrFail($material);
     }
 
-    public function show(Request $request, int $material): JsonResponse
-    {
+    public function show(
+        Request $request,
+        int $material
+    ): JsonResponse {
         $materialData = $this->findPublishedMaterial($material);
 
         $progress = DB::table('user_material_progress')
@@ -39,39 +41,46 @@ class MaterialProgressController extends Controller
         ]);
     }
 
-    public function complete(Request $request, int $material): JsonResponse
-    {
+    public function complete(
+        Request $request,
+        int $material
+    ): JsonResponse {
         $materialData = $this->findPublishedMaterial($material);
         $userId = $request->user()->id;
-        $now = now();
 
-        $result = DB::transaction(function () use ($userId, $materialData, $now) {
-            UserStat::firstOrCreate(
-                ['user_id' => $userId],
-                [
-                    'total_xp' => 0,
-                    'level' => 1,
-                    'coin_balance' => 0,
-                ]
-            );
-
-            $stat = UserStat::where('user_id', $userId)
+        $result = DB::transaction(function () use (
+            $userId,
+            $materialData
+        ) {
+            // Mengunci statistik pengguna selama transaksi.
+            // Ini membantu mencegah XP ganda dari request bersamaan.
+            $stats = DB::table('user_stats')
+                ->where('user_id', $userId)
                 ->lockForUpdate()
-                ->firstOrFail();
+                ->first();
+
+            if (!$stats) {
+                return ['error' => true];
+            }
 
             $progress = DB::table('user_material_progress')
                 ->where('user_id', $userId)
                 ->where('material_id', $materialData->id)
-                ->lockForUpdate()
                 ->first();
 
+            // Materi sudah pernah diselesaikan:
+            // tidak memberikan XP lagi.
             if ($progress && $progress->is_completed) {
                 return [
                     'already_completed' => true,
                     'xp_awarded' => 0,
-                    'coins_awarded' => 0,
+                    'total_xp' => (int) $stats->total_xp,
+                    'level' => (int) $stats->level,
+                    'completed_at' => $progress->completed_at,
                 ];
             }
+
+            $now = now();
 
             if ($progress) {
                 DB::table('user_material_progress')
@@ -93,38 +102,41 @@ class MaterialProgressController extends Controller
                 ]);
             }
 
-            $stat->total_xp += 10;
-            $stat->coin_balance += 5;
-            $stat->save();
+            // Hadiah materi hanya 10 XP, tanpa koin.
+            $newTotalXp = (int) $stats->total_xp + 10;
+            $newLevel = intdiv($newTotalXp, 100) + 1;
+
+            DB::table('user_stats')
+                ->where('user_id', $userId)
+                ->update([
+                    'total_xp' => $newTotalXp,
+                    'level' => $newLevel,
+                    'updated_at' => $now,
+                ]);
 
             return [
                 'already_completed' => false,
                 'xp_awarded' => 10,
-                'coins_awarded' => 5,
+                'total_xp' => $newTotalXp,
+                'level' => $newLevel,
+                'completed_at' => $now,
             ];
-        });
+        }, 3);
 
-        $stat = UserStat::where('user_id', $userId)->firstOrFail();
-
-        $progress = DB::table('user_material_progress')
-            ->where('user_id', $userId)
-            ->where('material_id', $materialData->id)
-            ->first();
+        if (isset($result['error'])) {
+            return response()->json([
+                'message' => 'Data statistik pengguna tidak ditemukan.',
+            ], 409);
+        }
 
         return response()->json([
             'message' => $result['already_completed']
-                ? 'Materi sudah pernah diselesaikan'
-                : 'Materi berhasil diselesaikan',
+                ? 'Materi sudah pernah diselesaikan.'
+                : 'Materi berhasil diselesaikan.',
             'data' => [
                 'material_id' => $materialData->id,
-                'is_completed' => (bool) $progress->is_completed,
-                'completed_at' => $progress->completed_at,
-                'already_completed' => $result['already_completed'],
-                'xp_awarded' => $result['xp_awarded'],
-                'coins_awarded' => $result['coins_awarded'],
-                'total_xp' => $stat->total_xp,
-                'coin_balance' => $stat->coin_balance,
-                'level' => $stat->level,
+                'is_completed' => true,
+                ...$result,
             ],
         ]);
     }

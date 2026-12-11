@@ -19,6 +19,8 @@ import 'package:quizin_app/widgets/category_icon.dart';
 import 'package:quizin_app/widgets/cloud_mascot.dart';
 import 'package:quizin_app/widgets/screen_scaffold.dart';
 import 'package:quizin_app/widgets/state_widgets.dart';
+import 'package:quizin_app/widgets/daily_streak_card.dart';
+import 'package:quizin_app/providers/streak_provider.dart';
 
 import 'package:quizin_app/features/materi/material_detail_screen.dart';
 import 'package:quizin_app/features/pembahasan/review_screen.dart';
@@ -32,11 +34,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  static const double _maxWidth = 760;
-
   static const double _tileHeight = 112;
-  static const double _tileMaxWidth = 150;
-  static const double _tileMinWidth = 76;
   static const double _categoryIconSize = 52;
 
   static const Color _pageTop = AppColors.pageTop;
@@ -52,16 +50,6 @@ class _HomeScreenState extends State<HomeScreen> {
     _softPeach,
     _softBlue,
     _softPurple,
-  ];
-
-  static const List<String> _dayLabels = [
-    'Sen',
-    'Sel',
-    'Rab',
-    'Kam',
-    'Jum',
-    'Sab',
-    'Min',
   ];
 
   static const List<String> _months = [
@@ -82,13 +70,16 @@ class _HomeScreenState extends State<HomeScreen> {
   late Future<List<CategoryModel>> _categories;
   late Future<ProgressModel> _progress;
 
-
-
   @override
   void initState() {
     super.initState();
+
     _categories = context.read<MaterialProvider>().categories();
     _progress = context.read<ProfileProvider>().progress();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<StreakProvider>().load();
+    });
   }
 
   bool get _dark => AppColors.isDark(context);
@@ -106,8 +97,10 @@ class _HomeScreenState extends State<HomeScreen> {
       width: size,
       height: size,
       fit: BoxFit.contain,
-      errorBuilder: (context, error, stackTrace) =>
-          SizedBox(width: size, height: size, child: Icon(fallback, size: size * 0.7, color: color)),
+      errorBuilder: (context, error, stackTrace) => SizedBox(
+          width: size,
+          height: size,
+          child: Icon(fallback, size: size * 0.7, color: color)),
     );
   }
 
@@ -186,6 +179,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final p = context.watch<ProfileProvider>();
     final u = p.user;
+
     if (u == null) {
       return ScreenScaffold(
         showBack: false,
@@ -213,7 +207,7 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: _maxWidth),
+          constraints: const BoxConstraints(maxWidth: 1500),
           child: ListView(
             padding: EdgeInsets.zero,
             children: [
@@ -222,27 +216,38 @@ class _HomeScreenState extends State<HomeScreen> {
                 future: _progress,
                 builder: (context, snap) {
                   final items = snap.data?.items ?? const <ProgressItemModel>[];
-                  final loading =
-                      snap.connectionState != ConnectionState.done;
-                  return Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _streakCard(items),
-                        const SizedBox(height: 14),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: _playBanner(),
+
+                  final loading = snap.connectionState != ConnectionState.done;
+
+                  return LayoutBuilder(
+                    builder: (context, constraints) {
+                      return Padding(
+                        padding: const EdgeInsets.fromLTRB(22, 20, 22, 32),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Consumer<StreakProvider>(
+                              builder: (context, streak, child) {
+                                return DailyStreakCard(
+                                  status: streak.status,
+                                  data: streak.data,
+                                  fallbackToday: DateTime.now(),
+                                  onRetry: streak.load,
+                                );
+                              },
+                            ),
+                            const SizedBox(height: 18),
+                            _playBanner(),
+                            const SizedBox(height: 20),
+                            _shortcuts(),
+                            const SizedBox(height: 22),
+                            _materiCard(textScale),
+                            const SizedBox(height: 20),
+                            _recentCard(items, loading),
+                          ],
                         ),
-                        const SizedBox(height: 14),
-                        _shortcuts(),
-                        const SizedBox(height: 16),
-                        _materiCard(textScale),
-                        const SizedBox(height: 14),
-                        _recentCard(items, loading),
-                      ],
-                    ),
+                      );
+                    },
                   );
                 },
               ),
@@ -454,116 +459,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Set<int> _activeWeekdays(List<ProgressItemModel> items) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final monday = today.subtract(Duration(days: today.weekday - 1));
-    final nextMonday = monday.add(const Duration(days: 7));
-
-    final days = <int>{};
-    for (final it in items) {
-      final t = it.createdAt;
-      if (t == null) continue;
-      final d = DateTime(t.year, t.month, t.day);
-      if (!d.isBefore(monday) && d.isBefore(nextMonday)) days.add(d.weekday);
-    }
-    return days;
-  }
-
-  Widget _streakCard(List<ProgressItemModel> items) {
-    final active = _activeWeekdays(items);
-    final todayWeekday = DateTime.now().weekday;
-
-    return _card(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      child: Row(
-        children: [
-          _img('assets/fire.png', 44, Icons.local_fire_department_rounded,
-              Colors.deepOrange),
-          const SizedBox(width: 8),
-          Flexible(
-            flex: 5,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Daily Streak',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 15,
-                    color: AppColors.accent(context),
-                  ),
-                ),
-                const SizedBox(height: 2),
-                const Text(
-                  'Belajar 7 hari berturut-turut!',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11, color: AppColors.muted),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Container(width: 1, height: 44, color: Colors.black12),
-          const SizedBox(width: 8),
-          Expanded(
-            flex: 8,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                for (var i = 0; i < 7; i++)
-                  _dayDot(
-                    _dayLabels[i],
-                    checked: active.contains(i + 1),
-                    isToday: todayWeekday == i + 1,
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _dayDot(String label, {required bool checked, required bool isToday}) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 10,
-            fontWeight: isToday ? FontWeight.w900 : FontWeight.w600,
-            color: isToday ? AppColors.primary : AppColors.accent(context),
-          ),
-        ),
-        const SizedBox(height: 5),
-        Container(
-          width: 22,
-          height: 22,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: checked
-                ? AppColors.primary
-                : (_dark ? Colors.white10 : const Color(0xFFF1F6FF)),
-            border: Border.all(
-              color: checked
-                  ? AppColors.primary
-                  : (isToday ? AppColors.primary : const Color(0xFFD5E2F7)),
-              width: isToday && !checked ? 2 : 1.5,
-            ),
-          ),
-          child: checked
-              ? const Icon(Icons.check_rounded, size: 14, color: Colors.white)
-              : null,
-        ),
-      ],
-    );
-  }
-
   Widget _playBanner() {
     return Material(
       color: Colors.transparent,
@@ -612,7 +507,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: 4),
                     const Text(
-                      'Uji pengetahuanmu\ndengan kuis seru!',
+                      'Uji pengetahuanmu dengan kuis seru!',
                       style: TextStyle(color: Colors.white, fontSize: 14),
                     ),
                     const SizedBox(height: 12),
@@ -744,23 +639,35 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _categoryRow(List<CategoryModel> cats, double textScale) {
-    const gap = 8.0;
+    const gap = 10.0;
 
     return LayoutBuilder(
-      builder: (context, c) {
-        final n = cats.isEmpty ? 1 : cats.length;
-        final fit = (c.maxWidth - gap * (n - 1)) / n;
-        final tileW = fit.clamp(_tileMinWidth, _tileMaxWidth).toDouble();
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 600
+            ? 3
+            : constraints.maxWidth >= 340
+                ? 2
+                : 1;
 
-        return SizedBox(
-          height: _tileHeight * textScale,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: cats.length,
-            separatorBuilder: (_, __) => const SizedBox(width: gap),
-            itemBuilder: (context, i) =>
-                _categoryTile(context, cats[i], i, width: tileW),
-          ),
+        final tileWidth =
+            (constraints.maxWidth - gap * (columns - 1)) / columns;
+
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (var i = 0; i < cats.length; i++)
+              SizedBox(
+                width: tileWidth,
+                height: 132 * textScale,
+                child: _categoryTile(
+                  context,
+                  cats[i],
+                  i,
+                  width: tileWidth,
+                ),
+              ),
+          ],
         );
       },
     );
@@ -875,152 +782,141 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _openActivity(ProgressItemModel it) async {
-  if (it.type == 'quiz') {
-    final attemptId = it.attemptId;
+    if (it.type == 'quiz') {
+      final attemptId = it.attemptId;
 
-    if (attemptId == null) {
+      if (attemptId == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Data pembahasan kuis tidak ditemukan.'),
+          ),
+        );
+        return;
+      }
+
+      pushScreen(
+        context,
+        ReviewScreen(attemptId: attemptId),
+      );
+      return;
+    }
+
+    final materialId = it.materialId;
+    final subjectId = it.subjectId;
+    final categoryId = it.categoryId;
+
+    if (materialId == null || subjectId == null || categoryId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Data pembahasan kuis tidak ditemukan.'),
+          content: Text('Data materi tidak ditemukan.'),
         ),
       );
       return;
     }
 
-    pushScreen(
-      context,
-      ReviewScreen(attemptId: attemptId),
-    );
-    return;
-  }
+    try {
+      final subjects =
+          await context.read<MaterialProvider>().subjects(categoryId);
 
-  final materialId = it.materialId;
-  final subjectId = it.subjectId;
-  final categoryId = it.categoryId;
+      if (!mounted) return;
 
-  if (materialId == null ||
-      subjectId == null ||
-      categoryId == null) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Data materi tidak ditemukan.'),
-      ),
-    );
-    return;
-  }
+      final matches = subjects.where((s) => s.id == subjectId);
 
-  try {
-    final subjects = await context
-        .read<MaterialProvider>()
-        .subjects(categoryId);
+      if (matches.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Mata pelajaran tidak ditemukan.'),
+          ),
+        );
+        return;
+      }
 
-    if (!mounted) return;
-
-    final matches = subjects.where((s) => s.id == subjectId);
-
-    if (matches.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Mata pelajaran tidak ditemukan.'),
+      pushScreen(
+        context,
+        MaterialDetailScreen(
+          materialId: materialId,
+          subject: matches.first,
         ),
       );
-      return;
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal membuka aktivitas: $e')),
+      );
     }
-
-    pushScreen(
-      context,
-      MaterialDetailScreen(
-        materialId: materialId,
-        subject: matches.first,
-      ),
-    );
-  } catch (e) {
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Gagal membuka aktivitas: $e')),
-    );
   }
-}
 
   Widget _activityTile(ProgressItemModel it) {
-  final d = _describe(it);
-  final isQuiz = it.type == 'quiz';
-  final radius = BorderRadius.circular(18);
+    final d = _describe(it);
+    final isQuiz = it.type == 'quiz';
+    final radius = BorderRadius.circular(18);
 
-  final iconColor = isQuiz
-      ? const Color(0xFF7B4DE0)
-      : AppColors.primary;
+    final iconBackground =
+        isQuiz ? const Color(0xFFEADFFF) : const Color(0xFFDDF7EE);
 
-  final iconBackground = isQuiz
-      ? const Color(0xFFEADFFF)
-      : const Color(0xFFDDF7EE);
-
-  return Material(
-    color: _dark
-        ? Colors.white.withValues(alpha: 0.06)
-        : const Color(0xFFF4F8FF),
-    borderRadius: radius,
-    child: InkWell(
+    return Material(
+      color: _dark
+          ? Colors.white.withValues(alpha: 0.06)
+          : const Color(0xFFF4F8FF),
       borderRadius: radius,
-      onTap: () => _openActivity(it),
-      child: Padding(
-        padding: const EdgeInsets.all(10),
-        child: Row(
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: _dark
-                    ? iconBackground.withValues(alpha: 0.2)
-                    : iconBackground,
-                borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: radius,
+        onTap: () => _openActivity(it),
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: _dark
+                      ? iconBackground.withValues(alpha: 0.2)
+                      : iconBackground,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: CategoryIcon(
+                  name: d.category,
+                  size: 36,
+                ),
               ),
-              child: Icon(
-                isQuiz
-                    ? Icons.sports_esports_rounded
-                    : Icons.menu_book_rounded,
-                size: 26,
-                color: iconColor,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    d.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 16,
-                      color: AppColors.accent(context),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      d.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
+                        color: AppColors.accent(context),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    d.subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: AppColors.muted,
+                    const SizedBox(height: 2),
+                    Text(
+                      d.subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: AppColors.muted,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            const Icon(
-              Icons.chevron_right_rounded,
-              color: AppColors.muted,
-            ),
-          ],
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: AppColors.muted,
+              ),
+            ],
+          ),
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 }

@@ -1,0 +1,193 @@
+html,
+body {
+    height: 100%;
+    overflow: hidden;
+}
+
+.layout {
+    display: flex;
+    height: 100vh;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: 245px;
+    flex-shrink: 0;
+    height: 100vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: linear-gradient(180deg, #0C2054, #102B5B);
+    color: white;
+    padding: 28px 14px;
+    display: flex;
+    flex-direction: column;
+}
+
+.brand {
+    padding: 0 14px 25px;
+    border-bottom: 1px solid #ffffff28;
+    margin-bottom: 22px;
+}
+
+.brand strong {
+    font-size: 26px;
+    letter-spacing: 1px;
+}
+
+.brand small {
+    display: block;
+    margin: 7px 0 0 3px;
+    color: #BDD0EA;
+}
+
+.nav-item {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 13px 16px;
+    margin: 3px 0;
+    border-radius: 9px;
+    color: #E1E8F5;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+.nav-item.active {
+    background: #3473D4;
+    font-weight: bold;
+    color: white;
+}
+
+.nav-item.disabled {
+    opacity: .7;
+}
+
+.nav-icon {
+    width: 24px;
+    flex-shrink: 0;
+    text-align: center;
+    font-size: 18px;
+}
+
+.sidebar-footer {
+    margin-top: auto;
+    border-top: 1px solid #ffffff30;
+    padding-top: 17px;
+}
+
+.logout-side {
+    border: none;
+    background: transparent;
+    color: white;
+    padding: 12px 16px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.main {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    width: calc(100% - 245px);
+    height: 100vh;
+    margin-left: 245px;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.topbar {
+    flex: 0 0 72px;
+    height: 72px;
+    background: white;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 30px;
+    gap: 20px;
+}
+
+.content {
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+@media (max-width: 850px) {
+    .sidebar {
+        width: 195px;
+    }
+
+    .main {
+        width: calc(100% - 195px);
+        margin-left: 195px;
+    }
+}
+
+@media (max-width: 700px) {
+    .layout {
+        flex-direction: row;
+    }
+
+    .sidebar {
+        width: 195px;
+    }
+
+    .topbar {
+        padding: 0 30px;
+    }
+
+    .content {
+        padding: 24px;
+    }
+}
+
+@media (max-width: 600px) {
+    html,
+    body {
+        height: auto;
+        overflow: auto;
+    }
+
+    .layout {
+        flex-direction: column;
+        height: auto;
+        min-height: 100vh;
+        overflow: visible;
+    }
+
+    .sidebar {
+        position: static;
+        width: 100%;
+        height: auto;
+        overflow: visible;
+    }
+
+    .main {
+        display: block;
+        width: 100%;
+        height: auto;
+        margin-left: 0;
+        overflow: visible;
+    }
+
+    .topbar {
+        flex: none;
+    }
+
+    .content {
+        flex: none;
+        min-height: auto;
+        overflow: visible;
+    }
+
+    .content {
+        padding: 14px;
+    }
+}

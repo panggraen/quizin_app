@@ -16,6 +16,7 @@ class Material extends Model
         'slug',
         'content',
         'summary',
+        'image_path',
         'sort_order',
         'is_published',
         'published_at',

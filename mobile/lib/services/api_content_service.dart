@@ -1,6 +1,6 @@
-
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:quizin_app/core/network/api_client.dart';
+import 'package:quizin_app/core/network/api_exception.dart';
 import 'package:quizin_app/models/category_model.dart';
 import 'package:quizin_app/models/material_model.dart';
 import 'package:quizin_app/models/subject_model.dart';
@@ -17,8 +17,7 @@ class ApiContentService implements ContentService {
   final ApiClient _client;
   final FlutterSecureStorage _storage;
 
-  Future<String?> get _token =>
-      _storage.read(key: 'auth_token');
+  Future<String?> get _token => _storage.read(key: 'auth_token');
 
   @override
   Future<List<CategoryModel>> categories() async {
@@ -42,11 +41,9 @@ class ApiContentService implements ContentService {
     return categories;
   }
 
-
   @override
   Future<List<SubjectModel>> subjects(int categoryId) async {
-    final response =
-        await _client.get('/categories/$categoryId/subjects');
+    final response = await _client.get('/categories/$categoryId/subjects');
 
     final data = response['data'] as List? ?? [];
 
@@ -76,12 +73,16 @@ class ApiContentService implements ContentService {
     );
 
     final data = response['data'] as List? ?? [];
-
-    return data
-        .map((item) => MaterialModel.fromJson(
-              Map<String, dynamic>.from(item),
-            ))
-        .toList();
+    return Future.wait(data.map((item) async {
+      final material = Map<String, dynamic>.from(item as Map);
+      final materialId = (material['id'] as num).toInt();
+      final progress = await _client.get(
+        '/materials/$materialId/progress',
+        token: token,
+      );
+      material['is_completed'] = progress['is_completed'] == true;
+      return MaterialModel.fromJson(material);
+    }));
   }
 
   @override
@@ -94,7 +95,11 @@ class ApiContentService implements ContentService {
     );
 
     final data = Map<String, dynamic>.from(response['data']);
-
+    final progress = await _client.get(
+      '/materials/$materialId/progress',
+      token: token,
+    );
+    data['is_completed'] = progress['is_completed'] == true;
     return MaterialModel.fromJson(data);
   }
 
@@ -110,9 +115,25 @@ class ApiContentService implements ContentService {
       '/materials/$materialId/complete',
       token: token,
     );
+    final data = Map<String, dynamic>.from(response['data'] as Map);
+    try {
+      final checkInResponse = await _client.post(
+        '/checkins',
+        token: token,
+      );
+      final checkInData =
+          Map<String, dynamic>.from(checkInResponse['data'] as Map);
+      data['check_in_recorded'] = checkInData['already_checked_in'] != true;
+    } catch (error, stackTrace) {
+      debugPrint('ERROR MATERIAL CHECK-IN: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      data['check_in_error'] = error is ApiException
+          ? error.message
+          : 'Check-in harian gagal disimpan.';
+    }
 
     debugPrint('HASIL COMPLETE MATERIAL: $response');
 
-    return MaterialCompletionModel.fromJson(response);
+    return MaterialCompletionModel.fromJson({...response, 'data': data});
   }
 }

@@ -23,8 +23,12 @@ class ModuleMap extends StatelessWidget {
   static double centerY(int i, int n) => heightFor(n) - bottomPad - i * step;
 
   static const List<Offset> _clouds = [
-    Offset(.17, .10), Offset(.86, .22), Offset(.14, .36),
-    Offset(.88, .52), Offset(.16, .68), Offset(.85, .84),
+    Offset(.17, .10),
+    Offset(.86, .22),
+    Offset(.14, .36),
+    Offset(.88, .52),
+    Offset(.16, .68),
+    Offset(.85, .84),
   ];
 
   @override
@@ -34,8 +38,12 @@ class ModuleMap extends StatelessWidget {
       final w = c.maxWidth;
       final h = heightFor(n);
       final d = (w * 0.155).clamp(52.0, 68.0).toDouble();
-      final points = [for (var i = 0; i < n; i++) Offset(_xs[i % _xs.length] * w, centerY(i, n))];
-      final currentIdx = modules.indexWhere((m) => !m.isLocked && !m.isCompleted);
+      final points = [
+        for (var i = 0; i < n; i++)
+          Offset(_xs[i % _xs.length] * w, centerY(i, n))
+      ];
+      final currentIdx =
+          modules.indexWhere((m) => !m.isLocked && !m.isCompleted);
       return SizedBox(
         height: h,
         child: Stack(
@@ -52,7 +60,11 @@ class ModuleMap extends StatelessWidget {
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () => onSelect(modules[i]),
-                  child: Center(child: _Node(module: modules[i], size: d, current: i == currentIdx)),
+                  child: Center(
+                      child: _Node(
+                          module: modules[i],
+                          size: d,
+                          current: i == currentIdx)),
                 ),
               ),
           ],
@@ -63,7 +75,8 @@ class ModuleMap extends StatelessWidget {
 }
 
 class _Node extends StatelessWidget {
-  const _Node({required this.module, required this.size, required this.current});
+  const _Node(
+      {required this.module, required this.size, required this.current});
 
   final QuizModuleModel module;
   final double size;
@@ -100,10 +113,14 @@ class _Node extends StatelessWidget {
                       end: Alignment.bottomCenter,
                       colors: [Color(0xFF3FA0FF), Color(0xFF0A62E8)],
                     ),
-              border: Border.all(color: locked ? const Color(0xFFCDD4E0) : Colors.white, width: 4),
+              border: Border.all(
+                  color: locked ? const Color(0xFFCDD4E0) : Colors.white,
+                  width: 4),
               boxShadow: [
                 BoxShadow(
-                  color: locked ? const Color(0xFF8E9AB2) : const Color(0x661F7BEF),
+                  color: locked
+                      ? const Color(0xFF8E9AB2)
+                      : const Color(0x661F7BEF),
                   blurRadius: locked ? 0 : 14,
                   offset: Offset(0, locked ? 6 : 5),
                 ),
@@ -130,7 +147,7 @@ class _Node extends StatelessWidget {
                 width: size * 0.30,
                 height: size * 0.12,
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(locked ? 0.7 : 0.35),
+                  color: Colors.white.withValues(alpha: locked ? 0.7 : 0.35),
                   borderRadius: BorderRadius.circular(20),
                 ),
               ),
@@ -149,26 +166,40 @@ class _Node extends StatelessWidget {
                     colors: [Color(0xFFFFD84D), Color(0xFFF5A800)],
                   ),
                   borderRadius: BorderRadius.circular(size * 0.12),
-                  boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 4, offset: Offset(0, 2))],
+                  boxShadow: const [
+                    BoxShadow(
+                        color: Color(0x33000000),
+                        blurRadius: 4,
+                        offset: Offset(0, 2))
+                  ],
                 ),
-                child: Icon(Icons.lock_rounded, size: size * 0.24, color: const Color(0xFF6B4300)),
+                child: Icon(Icons.lock_rounded,
+                    size: size * 0.24, color: const Color(0xFF6B4300)),
               ),
             ),
           if (current)
             Positioned(
               right: -size * 0.30,
               top: -size * 0.22,
-              child: CustomPaint(size: Size(size * 0.36, size * 0.36), painter: _SparklePainter()),
+              child: CustomPaint(
+                  size: Size(size * 0.36, size * 0.36),
+                  painter: _SparklePainter()),
             ),
           if (done)
             Positioned(
               bottom: -size * 0.16,
               child: Container(
-                padding: EdgeInsets.symmetric(horizontal: size * 0.07, vertical: size * 0.03),
+                padding: EdgeInsets.symmetric(
+                    horizontal: size * 0.07, vertical: size * 0.03),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
-                  boxShadow: const [BoxShadow(color: Color(0x261F5FD6), blurRadius: 6, offset: Offset(0, 2))],
+                  boxShadow: const [
+                    BoxShadow(
+                        color: Color(0x261F5FD6),
+                        blurRadius: 6,
+                        offset: Offset(0, 2))
+                  ],
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -176,7 +207,9 @@ class _Node extends StatelessWidget {
                     for (var i = 0; i < 5; i++)
                       Icon(Icons.star_rounded,
                           size: size * 0.17,
-                          color: i < _stars ? AppColors.yellow : const Color(0xFFD5DBE6)),
+                          color: i < _stars
+                              ? AppColors.yellow
+                              : const Color(0xFFD5DBE6)),
                   ],
                 ),
               ),
@@ -224,7 +257,8 @@ class _BackdropPainter extends CustomPainter {
       final o = Offset(c.dx * size.width, c.dy * size.height);
       canvas.drawRRect(
         RRect.fromRectAndRadius(
-            Rect.fromCenter(center: o, width: s * 2.0, height: s * 0.85), Radius.circular(s * 0.42)),
+            Rect.fromCenter(center: o, width: s * 2.0, height: s * 0.85),
+            Radius.circular(s * 0.42)),
         cp,
       );
       canvas.drawCircle(o + Offset(-s * 0.35, -s * 0.32), s * 0.42, cp);

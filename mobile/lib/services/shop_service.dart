@@ -1,6 +1,6 @@
 import 'package:quizin_app/models/character_model.dart';
 
-/// Kontrak: GET /api/characters, POST /api/characters/{id}/purchase, PUT /api/profile/character
+/// Kontrak API Laravel untuk daftar, pembelian, dan aktivasi karakter.
 abstract class ShopService {
   Future<List<CharacterModel>> characters();
   Future<CharacterModel> purchase(int characterId);

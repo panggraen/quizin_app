@@ -1,7 +1,10 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:quizin_app/core/routes/app_routes.dart';
 import 'package:quizin_app/core/theme/app_colors.dart';
+import 'package:quizin_app/providers/auth_provider.dart';
 import 'package:quizin_app/widgets/app_logo.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -15,11 +18,22 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    // TODO: when a token is stored (flutter_secure_storage), call GET /api/me
-    // and go straight to main.
-    Future<void>.delayed(const Duration(milliseconds: 1400), () {
-      if (mounted) Navigator.of(context).pushReplacementNamed(AppRoutes.login);
-    });
+    _checkSession();
+  }
+
+  Future<void> _checkSession() async {
+    await Future.delayed(const Duration(milliseconds: 800));
+
+    if (!mounted) return;
+
+    final auth = context.read<AuthProvider>();
+    final isLoggedIn = await auth.restoreSession();
+
+    if (!mounted) return;
+
+    Navigator.of(context).pushReplacementNamed(
+      isLoggedIn ? AppRoutes.main : AppRoutes.login,
+    );
   }
 
   @override
@@ -74,6 +88,8 @@ class _SplashScreenState extends State<SplashScreen> {
                               color: AppColors.navy,
                             ),
                           ),
+                          const SizedBox(height: 24),
+                          const CircularProgressIndicator(),
                         ],
                       ),
                     ),
